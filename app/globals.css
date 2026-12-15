@@ -201,3 +201,10 @@ radial-gradient(30% 30% at 66% 62%,rgba(95,227,180,.10),transparent 70%)}
 .aurora{animation:none}
 .play.invite{box-shadow:0 0 18px color-mix(in srgb,var(--accent) 30%,transparent)}
 }
+
+/* Pocket radio: alerts, install, share */
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.btn.on{color:var(--buy);border-color:color-mix(in srgb,var(--buy) 55%,transparent)}
+.btn.on:hover,.btn.on:focus-visible{border-color:var(--buy);box-shadow:0 0 16px color-mix(in srgb,var(--buy) 25%,transparent)}
+.btn.quiet{color:var(--muted)}
+.row.pocket{margin-top:10px}
