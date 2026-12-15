@@ -86,9 +86,10 @@ await page.locator("#captions").scrollIntoViewIfNeeded().catch(() => {});
 
 // pocket radio: alerts on this device, share card
 await at(74);
-await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" }));
+await page.locator("#pocket").scrollIntoViewIfNeeded().catch(() => {});
+await page.evaluate(() => document.getElementById("pocket")?.scrollIntoView({ behavior: "smooth", block: "start" }));
 await at(80);
-await page.getByRole("button", { name: /alert me on this device/i }).click({ force: true }).catch((e) => console.log("alert step failed:", e.message));
+await page.getByRole("switch").click({ force: true }).catch((e) => console.log("alert step failed:", e.message));
 await at(90);
 await page.evaluate((w) => {
   const d = document.createElement("div");
