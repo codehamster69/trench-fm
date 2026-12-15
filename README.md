@@ -18,6 +18,13 @@ If you hold long-tail Solana tokens, you either stare at charts all day or you f
 3. **It only speaks when it matters.** Alert rules on live CoinGecko pool data: pump (+8% in 5 m or +25% in 1 h), dump (−8% / −20%), seller pressure (2× more sells than buys in 5 m), thin exit (position ≥ $25 in a pool with < $15K liquidity). Each alert is spoken once (at most every 10 minutes per token), plays a sting, lands in the alerts feed, and links to its pool.
 4. **Market station and request line.** With no wallet, Trench FM plays Solana's trending and new pools with a DJ reading data-grounded segments. Anyone can pay 0.001 SOL with a token mint in the memo to put that token on air; the station reads the payment back from its own wallet onchain.
 
+## Pocket radio: it reaches you when you're not looking
+
+- **Alerts on this device:** tap *Alert me on this device*, and every pump, dump, seller-pressure or thin-exit alert also arrives as a system notification (via a service worker), even with the tab in the background. Clicking one opens the CoinGecko pool behind it.
+- **Installable:** a web app manifest and service worker let you install Trench FM like an app (desktop, Android, iPhone Home Screen).
+- **Share your station:** every wallet gets its own link (`/w/<wallet>`), with a live 1200×630 preview card (`/api/card?wallet=`) rendered from the same CoinGecko data: total, top holdings and alert tags. *Share my station* posts it to X.
+- **Media controls:** lock-screen and media-key metadata show the latest alert where the browser supports the Media Session API.
+
 ## How CoinGecko API is used
 
 | Endpoint | Used for |
@@ -68,7 +75,8 @@ Only `CG_API_KEY` is required. Without a key the station falls back to a clearly
 - `lib/normalize.ts`, `lib/mood.ts`: pools → snapshot → musical mood
 - `lib/script.ts`: data-grounded DJ script writer
 - `lib/solana.ts`, `lib/requestTx.ts`: request line (read and build transactions)
-- `app/api/broadcast`, `app/api/requests`, `app/api/demo-request`: route handlers
+- `app/api/broadcast`, `app/api/bags`, `app/api/requests`, `app/api/demo-request`: route handlers
+- `app/api/card`, `app/api/icon`, `app/manifest.ts`, `public/sw.js`, `app/w/[wallet]`: share cards, install and notifications
 - `components/MusicEngine.ts`: Tone.js generative engine driven by market events
 - `components/DJ.ts`: speech synthesis DJ, segment rotation, request queue jumping
 

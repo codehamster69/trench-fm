@@ -13,7 +13,7 @@ const URL_BASE = process.argv[2] || "https://trenchfm.hokora.xyz";
 const WALLET = process.argv[3] || "";
 const OUT = path.resolve("walkthrough-out");
 const FFMPEG = process.env.FFMPEG || "ffmpeg";
-const TOTAL = 158;
+const TOTAL = 172;
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -34,15 +34,16 @@ const NARRATION = [
   [32, "But the real point is your own wallet. Paste an address, or connect Phantom."],
   [40, "Trench FM reads the holdings straight from Solana, prices every token through CoinGecko's multi-token endpoint, and now plays only your bags."],
   [52, "Then it stays quiet. The voice only cuts in when something you hold pumps, dumps, gets hit by sellers, or its exit liquidity gets thin. Every alert links to the pool it came from."],
-  [90, "Anyone can also put a token on air. A request is a real Solana payment, with the token's mint in the memo. The station reads it back onchain, and the DJ covers it."],
-  [131, "Under the hood: CoinGecko's trending, new pool, token and multi-token endpoints, Solana RPC for holdings and payments, and Tone dot j s for the music. Leave it on while you work. Trench FM. Your bags, on air."],
+  [75, "And you don't have to keep watching. Tap alert me, and the same alerts land as notifications on your phone or desktop, even with the tab in the background. Install it like an app, and share your station. Every wallet gets its own link, with a live preview card."],
+  [101, "Anyone can also put a token on air. A request is a real Solana payment, with the token's mint in the memo. The station reads it back onchain, and the DJ covers it."],
+  [141, "Under the hood: CoinGecko's trending, new pool, token and multi-token endpoints, Solana RPC for holdings and payments, and Tone dot j s for the music. Leave it on while you work. Trench FM. Your bags, on air."],
 ];
 
 const browser = await chromium.launch({
   headless: !process.env.HEADED,
   args: ["--autoplay-policy=no-user-gesture-required"],
 });
-const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, recordVideo: { dir: OUT, size: { width: 1280, height: 800 } } });
+const context = await browser.newContext({ permissions: ["notifications"], viewport: { width: 1280, height: 800 }, recordVideo: { dir: OUT, size: { width: 1280, height: 800 } } });
 const t0 = Date.now();
 const at = async (s) => {
   const wait = s * 1000 - (Date.now() - t0);
@@ -52,7 +53,7 @@ const page = await context.newPage();
 await page.goto(`${URL_BASE}/?record=1`, { waitUntil: "networkidle" });
 
 await at(9);
-await page.getByRole("button", { name: /tune in/i }).first().click({ force: true });
+await page.getByRole("button", { name: "Tune in", exact: true }).first().click({ force: true });
 await page.waitForFunction(() => window.__trenchEngine && window.__trenchEngine.stream, null, { timeout: 20000 });
 const musicStart = await page.evaluate(() => {
   const chunks = [];
@@ -83,20 +84,40 @@ await page.locator("#dial").scrollIntoViewIfNeeded().catch(() => {});
 await at(72);
 await page.locator("#captions").scrollIntoViewIfNeeded().catch(() => {});
 
+// pocket radio: alerts on this device, share card
+await at(74);
+await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" }));
+await at(80);
+await page.getByRole("button", { name: /alert me on this device/i }).click({ force: true }).catch((e) => console.log("alert step failed:", e.message));
+await at(90);
+await page.evaluate((w) => {
+  const d = document.createElement("div");
+  d.id = "__card";
+  d.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(5,7,18,.82);opacity:0;transition:opacity .4s";
+  const img = document.createElement("img");
+  img.src = `/api/card?wallet=${w}`;
+  img.style.cssText = "width:880px;border-radius:14px;border:1px solid #2a2f55";
+  d.appendChild(img);
+  document.body.appendChild(d);
+  requestAnimationFrame(() => (d.style.opacity = "1"));
+}, WALLET);
+await at(98);
+await page.evaluate(() => document.getElementById("__card")?.remove());
+
 // request line
-await at(88);
+await at(100);
 try {
   await page.locator("#request").scrollIntoViewIfNeeded();
-  await at(96);
+  await at(107);
   await page.locator("#request button", { hasText: "$" }).first().click({ force: true });
   await sleep(800);
   await page.locator("#request button", { hasText: /devnet test/i }).click({ force: true });
 } catch (e) {
   console.log("request step failed:", e.message);
 }
-await at(112);
+await at(123);
 await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" }));
-await at(131);
+await at(141);
 await page.locator("#how-it-works").scrollIntoViewIfNeeded().catch(() => {});
 await at(TOTAL);
 
