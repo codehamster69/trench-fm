@@ -82,6 +82,12 @@ export default function Station({ initialWallet }: { initialWallet?: string } = 
   const [installEvt, setInstallEvt] = useState<InstallEvt | null>(null);
   const [shareMsg, setShareMsg] = useState("");
   const unseen = useRef(0);
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    setNow(new Date());
+    const t = setInterval(() => setNow(new Date()), 20_000);
+    return () => clearInterval(t);
+  }, []);
 
   // service worker, saved alert preference, install prompt, title badge
   useEffect(() => {
@@ -438,9 +444,8 @@ export default function Station({ initialWallet }: { initialWallet?: string } = 
                   </button>
                   {installEvt && <button type="button" className="btn" onClick={install}>Install app</button>}
                   <a className="btn" href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noreferrer">Share my station</a>
-                  <button type="button" className="btn" onClick={copyLink}>Copy link</button>
                 </div>
-                <p className="muted tune-note">
+                <p className="muted tune-note" hidden={notify !== "denied" && notify !== "unsupported"}>
                   {notify === "denied"
                     ? "Notifications are blocked for this site. Allow them in your browser settings to get alerts."
                     : notify === "unsupported"
@@ -448,7 +453,6 @@ export default function Station({ initialWallet }: { initialWallet?: string } = 
                       : notify === "on"
                         ? "Keep Trench FM open in a background tab or installed as an app, and alerts reach you as notifications."
                         : "Get a notification when something you hold needs you, even with this tab in the background."}
-                  {shareMsg && <> {shareMsg}</>}
                 </p>
                 <div className="row">
                   <button type="button" className="btn quiet" onClick={backToMarket}>Back to the market station</button>
@@ -561,6 +565,104 @@ export default function Station({ initialWallet }: { initialWallet?: string } = 
             )}
           </div>
         )}
+      </section>
+
+      <section className="pocket-sec" id="pocket" aria-labelledby="pocket-h">
+        <div className="phone" aria-label="Preview of Trench FM alerts on a phone lock screen">
+          <div className="phone-notch" aria-hidden />
+          <p className="lock-date">{now ? now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" }) : "\u00a0"}</p>
+          <p className="lock-time">{now ? now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: false }) : "\u00a0"}</p>
+          <ul className="notifs">
+            {(() => {
+              const list = wb
+                ? wb.holdings
+                    .filter((h) => h.alert)
+                    .slice(0, 3)
+                    .map((h) => ({ id: `${h.mint}-${h.alert!.kind}`, title: `${h.symbol} ${ALERT_TAGS[h.alert!.kind].label.toLowerCase()}`, text: h.alert!.text, cls: ALERT_TAGS[h.alert!.kind].cls }))
+                : [];
+              if (!wallet)
+                return (
+                  <li className="notif idle">
+                    <b>Trench FM</b>
+                    <span>Tune to a wallet and its alerts show up here.</span>
+                  </li>
+                );
+              if (!wb) return <li className="notif idle"><b>Trench FM</b><span>Reading your wallet{"\u2026"}</span></li>;
+              if (list.length === 0)
+                return (
+                  <li className="notif idle">
+                    <b>All quiet</b>
+                    <span>Nothing you hold needs you right now. Trench FM will ping you when it does.</span>
+                  </li>
+                );
+              return list.map((n, i) => (
+                <li key={n.id} className={`notif ${n.cls}`} style={{ ["--i" as string]: i }}>
+                  <span className="notif-head">
+                    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden>
+                      <circle cx="10" cy="10" r="8.5" fill="none" stroke="#9a8cff" strokeWidth="1.5" />
+                      <circle cx="10" cy="10" r="5" fill="none" stroke="#5fe3b4" strokeWidth="1.5" />
+                      <circle cx="10" cy="10" r="2" fill="#ff5f7e" />
+                    </svg>
+                    Trench FM <i>now</i>
+                  </span>
+                  <b>{n.title}</b>
+                  <span className="notif-body">{n.text}</span>
+                </li>
+              ));
+            })()}
+          </ul>
+          <p className="lock-hint" aria-hidden>{phase === "on" ? "Playing your bags" : "Off air"}</p>
+        </div>
+
+        <div className="pocket-copy">
+          <h2 id="pocket-h">Your bags, in your pocket.</h2>
+          <p className="lede">Close the tab, keep working. When something you hold pumps, dumps, gets hit by sellers or runs thin, it reaches you as a notification, and the link opens the pool on CoinGecko.</p>
+
+          <div className="pocket-item">
+            <h3>Alerts on this device</h3>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={notify === "on"}
+              className={`switch ${notify === "on" ? "on" : ""}`}
+              onClick={wallet ? enableAlerts : () => tuneWallet(SAMPLE_WALLET)}
+              disabled={notify === "unsupported" || notify === "denied"}
+            >
+              <span className="knob" aria-hidden />
+              {!wallet ? "Tune to a wallet first" : notify === "on" ? "On, watching your bags" : "Off, tap to turn on"}
+            </button>
+            {notify === "denied" && <p className="muted small">Notifications are blocked for this site. Allow them in your browser settings.</p>}
+            {notify === "unsupported" && <p className="muted small">This browser can&apos;t show notifications. On iPhone, add Trench FM to your Home Screen first.</p>}
+          </div>
+
+          <div className="pocket-item">
+            <h3>Install it like an app</h3>
+            {installEvt ? (
+              <button type="button" className="btn" onClick={install}>Install Trench FM</button>
+            ) : (
+              <p className="muted small">On iPhone, tap Share, then Add to Home Screen. On Android or desktop Chrome, use Install in the browser menu.</p>
+            )}
+          </div>
+
+          <div className="pocket-item">
+            <h3>Share your station</h3>
+            {wallet ? (
+              <>
+                <a className="share-card" href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noreferrer" aria-label="Post your station card to X">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/api/card?wallet=${encodeURIComponent(wallet)}`} alt={`Share card for ${shortAddr(wallet)}: total value, top holdings and alerts`} width={1200} height={630} loading="lazy" />
+                </a>
+                <div className="row">
+                  <a className="btn" href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noreferrer">Post to X</a>
+                  <button type="button" className="btn" onClick={copyLink}>Copy link</button>
+                  {shareMsg && <span className="muted small share-msg">{shareMsg}</span>}
+                </div>
+              </>
+            ) : (
+              <p className="muted small">Every wallet gets its own link with a live card of its bags and alerts.</p>
+            )}
+          </div>
+        </div>
       </section>
 
       <section className="pressure" aria-label="Buy pressure">
