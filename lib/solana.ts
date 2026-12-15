@@ -1,6 +1,6 @@
 import { STATION_WALLET } from "./config";
 import { clusterApiUrl, Connection, PublicKey } from "@solana/web3.js";
-import { getTokenInfo, getTokenWithTopPool } from "./coingecko";
+import { getNewPools, getTokenInfo, getTokenWithTopPool, getTrendingPools } from "./coingecko";
 import { normalizePools } from "./normalize";
 import { buildRequestSegment, shortAddr } from "./script";
 import type { RequestsResponse, SongRequest } from "./types";
@@ -33,8 +33,32 @@ export function extractMint(memo: string | null | undefined): string | null {
   return null;
 }
 
+/** Fallback when the token endpoint isn't available on the plan: find the mint among trending/new pools. */
+async function segmentFromPools(mint: string, payer: string) {
+  const [t, n] = await Promise.allSettled([getTrendingPools(), getNewPools()]);
+  const pools = [
+    ...(t.status === "fulfilled" ? normalizePools(t.value, "trending") : []),
+    ...(n.status === "fulfilled" ? normalizePools(n.value, "new") : []),
+  ];
+  const top = pools.filter((p) => p.baseMint === mint).sort((a, b) => b.liquidityUsd - a.liquidityUsd)[0];
+  if (!top) return null;
+  return buildRequestSegment(
+    { symbol: top.baseSymbol, priceUsd: top.priceUsd, h24VolumeUsd: top.h24VolumeUsd, liquidityUsd: top.liquidityUsd },
+    top,
+    null,
+    shortAddr(payer),
+  );
+}
+
 async function buildSegmentForMint(mint: string, payer: string) {
-  const [tok, info] = await Promise.all([getTokenWithTopPool(mint), getTokenInfo(mint)]);
+  let tok: any = null;
+  try {
+    tok = await getTokenWithTopPool(mint);
+  } catch (e) {
+    console.error("token lookup failed, trying pools:", String((e as Error).message));
+    return segmentFromPools(mint, payer);
+  }
+  const info = await getTokenInfo(mint);
   const a = tok?.data?.attributes;
   if (!a) return null;
   const pools = normalizePools({ data: (tok.included || []).filter((i: any) => i?.type === "pool"), included: [] }, "trending");
