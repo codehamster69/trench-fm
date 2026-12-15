@@ -8,7 +8,7 @@ import { fmtPct, fmtUsd } from "./script";
 import type { Holding, PoolSnapshot, Segment, WalletBroadcast } from "./types";
 
 const TOKEN_PROGRAM = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
-const TOKEN_2022 = new PublicKey("TokenzQdBNbLqP5VEhdkAS5EZXF1ttzAo9d8W5QLsU");
+const TOKEN_2022 = new PublicKey("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb");
 const WSOL = "So11111111111111111111111111111111111111112";
 
 function mainnet(): Connection {

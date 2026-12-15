@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Trench FM — the Solana long tail, live on air",
+  title: "Trench FM — your bags, on air",
   description:
-    "A 24/7 AI radio station for Solana long-tail tokens. Generative music driven by live CoinGecko onchain data, an AI DJ, and a pay-SOL request line.",
+    "Leave it on while you work. Trench FM plays your Solana wallet's tokens as music and only speaks up when something you hold pumps, dumps, gets hit by sellers or its liquidity gets thin. Powered by live CoinGecko onchain data.",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0a0d1f" };

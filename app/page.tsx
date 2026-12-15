@@ -4,7 +4,8 @@ import RequestPanel from "@/components/RequestPanel";
 import HowItWorks from "@/components/HowItWorks";
 import DemoCards from "@/components/DemoCards";
 import Visualizer from "@/components/Visualizer";
-import type { Broadcast, RequestsResponse, Segment } from "@/lib/types";
+import { SAMPLE_WALLET } from "@/components/sample";
+import type { Broadcast, Holding, RequestsResponse, Segment, WalletBroadcast } from "@/lib/types";
 import type { MusicEngine, NoteEvent } from "@/components/MusicEngine";
 import type { DJ } from "@/components/DJ";
 
@@ -18,6 +19,27 @@ const MOODS: Record<string, string> = {
   Grinding: "Steady grind",
 };
 
+const WALLET_KEY = "trenchfm.wallet.v1";
+const ALERT_TAGS: Record<NonNullable<Holding["alert"]>["kind"], { label: string; cls: string }> = {
+  pump: { label: "Pumping", cls: "up" },
+  dump: { label: "Dumping", cls: "down" },
+  sellers: { label: "Sellers", cls: "down" },
+  thin_liquidity: { label: "Thin exit", cls: "accent" },
+};
+const shortAddr = (a: string) => (a.length > 10 ? `${a.slice(0, 4)}\u2026${a.slice(-3)}` : a);
+const hhmm = (d: Date | string) => new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+interface AlertItem { id: string; at: string; text: string; sources: { label: string; url: string }[] }
+type PhantomProvider = { connect: () => Promise<{ publicKey?: { toString(): string } } | void>; publicKey?: { toString(): string } | null };
+
+function setUrlWallet(w: string | null) {
+  try {
+    const u = new URL(window.location.href);
+    if (w) u.searchParams.set("wallet", w);
+    else u.searchParams.delete("wallet");
+    window.history.replaceState(null, "", u.toString());
+  } catch {}
+}
+
 export default function Page() {
   const [bc, setBc] = useState<Broadcast | null>(null);
   const [reqs, setReqs] = useState<RequestsResponse | null>(null);
@@ -30,8 +52,85 @@ export default function Page() {
   const dj = useRef<DJ | null>(null);
   const notes = useRef<NoteEvent[]>([]);
   const bcRef = useRef<Broadcast | null>(null);
+  const walletModeRef = useRef(false);
+  const [ready, setReady] = useState(false);
+  const [wallet, setWallet] = useState<string | null>(null);
+  const [wb, setWb] = useState<WalletBroadcast | null>(null);
+  const [walletInput, setWalletInput] = useState("");
+  const [walletErr, setWalletErr] = useState<string | null>(null);
+  const [walletBusy, setWalletBusy] = useState(false);
+  const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const seenAlerts = useRef<Set<string>>(new Set());
+
+  // pick the wallet from ?wallet= first, then localStorage
+  useEffect(() => {
+    let w: string | null = null;
+    try {
+      w = new URLSearchParams(window.location.search).get("wallet")?.trim() || localStorage.getItem(WALLET_KEY);
+    } catch {}
+    if (w) {
+      setWallet(w);
+      setWalletInput(w);
+    }
+    setReady(true);
+  }, []);
+
+  const tuneWallet = (addr: string) => {
+    const w = addr.trim();
+    if (!w) {
+      setWalletErr("Paste a Solana wallet address first.");
+      return;
+    }
+    setWalletErr(null);
+    setWalletInput(w);
+    if (w === wallet) return;
+    setWb(null);
+    setBc(null);
+    bcRef.current = null;
+    seenAlerts.current = new Set();
+    setAlerts([]);
+    setWalletBusy(true);
+    setWallet(w);
+    try {
+      localStorage.setItem(WALLET_KEY, w);
+    } catch {}
+    setUrlWallet(w);
+  };
+
+  const backToMarket = () => {
+    setWallet(null);
+    setWb(null);
+    setBc(null);
+    bcRef.current = null;
+    setWalletErr(null);
+    setWalletBusy(false);
+    setAlerts([]);
+    seenAlerts.current = new Set();
+    try {
+      localStorage.removeItem(WALLET_KEY);
+    } catch {}
+    setUrlWallet(null);
+  };
+
+  const connectPhantom = async () => {
+    const w = window as unknown as { phantom?: { solana?: PhantomProvider }; solana?: PhantomProvider };
+    const provider = w.phantom?.solana ?? w.solana;
+    if (!provider) {
+      setWalletErr("Phantom was not found in this browser. Paste your address instead.");
+      return;
+    }
+    try {
+      const res = await provider.connect();
+      const pk = (res && res.publicKey) || provider.publicKey;
+      if (!pk) throw new Error("no key");
+      tuneWallet(pk.toString());
+    } catch {
+      setWalletErr("Phantom did not connect. Paste your address instead.");
+    }
+  };
 
   const feed = useCallback((b: Broadcast) => {
+    dj.current?.setAlertsOnly(walletModeRef.current);
     engine.current?.setMood(b.mood);
     engine.current?.setPools(b.pools);
     dj.current?.setBroadcast(b);
@@ -39,19 +138,47 @@ export default function Page() {
 
   // poll broadcast every 30s
   useEffect(() => {
+    if (!ready) return;
     let alive = true;
+    walletModeRef.current = !!wallet;
+    dj.current?.setAlertsOnly(!!wallet);
     const go = async () => {
       try {
-        const r = await fetch("/api/broadcast", { cache: "no-store" });
-        if (!r.ok) throw new Error(`broadcast ${r.status}`);
+        const r = await fetch(wallet ? `/api/bags?wallet=${encodeURIComponent(wallet)}` : "/api/broadcast", { cache: "no-store" });
+        if (!r.ok) {
+          let msg = `broadcast ${r.status}`;
+          if (wallet) {
+            const j = (await r.json().catch(() => null)) as { error?: string } | null;
+            msg = j?.error || `Could not read that wallet (${r.status})`;
+          }
+          throw new Error(msg);
+        }
         const b = (await r.json()) as Broadcast;
         if (!alive) return;
         bcRef.current = b;
         setBc(b);
         setErr(null);
+        if (wallet) {
+          const w = b as WalletBroadcast;
+          setWb(w);
+          setWalletErr(null);
+          setWalletBusy(false);
+          const fresh: AlertItem[] = [];
+          for (const sg of w.segments) {
+            if (sg.kind !== "alert" || seenAlerts.current.has(sg.id)) continue;
+            seenAlerts.current.add(sg.id);
+            fresh.push({ id: sg.id, at: new Date().toISOString(), text: sg.lines.map((l) => l.text).join(" "), sources: sg.lines.flatMap((l) => l.sources ?? []) });
+          }
+          if (fresh.length) setAlerts((a) => [...fresh.reverse(), ...a].slice(0, 50));
+        }
         feed(b);
       } catch (e) {
-        if (alive) setErr(e instanceof Error ? e.message : "offline");
+        if (!alive) return;
+        const m = e instanceof Error ? e.message : "offline";
+        if (wallet) {
+          setWalletErr(m);
+          setWalletBusy(false);
+        } else setErr(m);
       }
     };
     go();
@@ -60,7 +187,7 @@ export default function Page() {
       alive = false;
       clearInterval(t);
     };
-  }, [feed]);
+  }, [feed, ready, wallet]);
 
   // poll requests every 15s
   useEffect(() => {
@@ -103,7 +230,10 @@ export default function Page() {
         });
         if (new URLSearchParams(window.location.search).has("demo")) d.gapMs = [5_000, 8_000];
         d.onLine((line, seg) => setCaption({ seg, line }));
-        d.onSegment((seg) => seg === null && setCaption(null));
+        d.onSegment((seg) => {
+          if (seg === null) setCaption(null);
+          else if (seg.kind === "alert") void e.playSting();
+        });
         engine.current = e;
         dj.current = d;
         if (new URLSearchParams(window.location.search).has("record")) {
@@ -111,6 +241,7 @@ export default function Page() {
           w.__trenchLog = [];
           w.__trenchEngine = e;
         }
+        d.setAlertsOnly(walletModeRef.current);
         if (bcRef.current) feed(bcRef.current);
         if (reqs) d.setRequests(reqs.requests);
       }
@@ -169,8 +300,11 @@ export default function Page() {
 
       <section className="hero" aria-label="Station">
         <Visualizer pools={bc?.pools ?? []} mood={mood} on={phase === "on"} notes={notes} getAnalyser={getAnalyser} featured={featured && featSym ? { address: featured, symbol: featSym } : null}>
-          <h1 className="wordmark">Trench FM</h1>
+          <h1 className="wordmark">Trench FM <span className="sr">, your bags on air</span></h1>
           <p className="freq">104.2</p>
+          {wallet && (
+            <p className="tuned">{wb ? `Tuned to ${shortAddr(wb.wallet)}, ${fmtUsd(wb.totalUsd)}` : `Tuning to ${shortAddr(wallet)}`}</p>
+          )}
           <button className={`play ${phase === "off" || phase === "paused" ? "invite" : ""}`} onClick={tuneIn} disabled={phase === "loading"} aria-label={playLabel}>
             {phase === "on" ? (
               <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
@@ -180,6 +314,9 @@ export default function Page() {
           </button>
           <span className="play-label" aria-hidden>{playLabel}</span>
         </Visualizer>
+        <p className="tagline">
+          Leave it on while you work. Trench FM plays your wallet&apos;s tokens as music and only speaks up when something you hold pumps, dumps, gets hit by sellers or its liquidity gets thin.
+        </p>
         <p className="hero-credit">
           Data by{" "}
           <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
@@ -193,8 +330,40 @@ export default function Page() {
             </button>
           )}
           {clipMsg && <span className="muted">{clipMsg}</span>}
-          {err && <span className="warn">Signal trouble: {err}. Retrying.</span>}
+          {err && !wallet && <span className="warn">Signal trouble: {err}. Retrying.</span>}
         </div>
+      </section>
+
+      <section className="tune" id="tune" aria-label="Tune to your wallet">
+        {wallet ? (
+          <div className="tune-on">
+            <p>
+              {walletBusy && !wb ? "Reading your wallet\u2026" : <>Your bags are on air: <span className="mono">{shortAddr(wallet)}</span></>}
+            </p>
+            <button type="button" className="btn" onClick={backToMarket}>Back to the market station</button>
+          </div>
+        ) : (
+          <form
+            className="tune-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              tuneWallet(walletInput);
+            }}
+          >
+            <label htmlFor="wallet-in" className="tune-label">Tune to your wallet</label>
+            <input id="wallet-in" className="mint" value={walletInput} onChange={(e) => setWalletInput(e.target.value)} placeholder="Paste a Solana wallet address" autoComplete="off" spellCheck={false} />
+            <div className="row tune-actions">
+              <button type="submit" className="btn">Tune in to my wallet</button>
+              <button type="button" className="btn" onClick={connectPhantom}>Connect Phantom</button>
+              {SAMPLE_WALLET && (
+                <button type="button" className="btn" onClick={() => tuneWallet(SAMPLE_WALLET)}>Try a sample wallet</button>
+              )}
+            </div>
+            <p className="muted tune-note">Read only. We never ask for a signature. Or just listen to the market station below.</p>
+          </form>
+        )}
+        {wallet && walletErr && <p className="warn" role="alert">{walletErr}</p>}
+        {!wallet && walletErr && <p className="warn" role="alert">{walletErr}</p>}
       </section>
 
       <section className="captions" id="captions" aria-label="Live captions">
@@ -214,7 +383,37 @@ export default function Page() {
           </div>
         ) : (
           <div className="lyrics">
-            <p className="ly idle">{phase === "on" ? "Music only for a moment. The DJ is up next." : "Tune in to hear the DJ. Every number links to its source."}</p>
+            <p className="ly idle">
+              {wallet
+                ? phase === "on"
+                  ? "Quiet is good. The DJ only speaks when something you hold needs a look."
+                  : "Tune in to hear your bags. The DJ stays silent unless something needs you."
+                : phase === "on"
+                  ? "Music only for a moment. The DJ is up next."
+                  : "Tune in to hear the DJ. Every number links to its source."}
+            </p>
+          </div>
+        )}
+        {wallet && (
+          <div className="alerts" aria-label="Alerts">
+            <h3>Alerts</h3>
+            {alerts.length === 0 ? (
+              <p className="muted">No alerts this session.</p>
+            ) : (
+              <ul>
+                {alerts.map((a) => (
+                  <li key={a.id}>
+                    <time className="muted mono">{hhmm(a.at)}</time>
+                    <span>
+                      {a.text}
+                      {a.sources.slice(0, 1).map((src) => (
+                        <a key={src.url} className="verify" href={src.url} target="_blank" rel="noreferrer" title={src.label}>Source</a>
+                      ))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
       </section>
@@ -235,28 +434,75 @@ export default function Page() {
 
       <div className="cols">
         <section className="dialist" id="dial">
-          <h2>On rotation</h2>
-          {!bc && <p className="muted">Scanning pools.</p>}
-          <ul>
-            {(bc?.pools ?? []).map((p) => {
-              const t = p.m5.buys + p.m5.sells;
-              const bp = t ? (p.m5.buys / t) * 100 : 50;
-              const f = flash[p.poolAddress];
-              return (
-                <li key={p.poolAddress} className={p.poolAddress === featured ? "feat" : ""}>
-                  <a href={p.url} target="_blank" rel="noreferrer">
-                    {f && <span key={f.n} className={`pulse ${f.side}`} aria-hidden />}
-                    <b>{p.baseSymbol}</b>
-                    <span className={p.change.h1 >= 0 ? "up" : "down"}>{fmtPct(p.change.h1)}</span>
-                    <span className="muted">{fmtUsd(p.liquidityUsd)}</span>
-                    <span className="split" title={`${p.m5.buys} buys, ${p.m5.sells} sells (5m)`}>
-                      <i style={{ width: `${bp}%` }} />
-                    </span>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
+          {wallet ? (
+            <>
+              <h2>Your bags</h2>
+              {wb ? (
+                <div className="bags-head">
+                  <p className="bags-total">{fmtUsd(wb.totalUsd)}</p>
+                  <p className="muted">
+                    {wb.holdings.length} {wb.holdings.length === 1 ? "token" : "tokens"}, updated {hhmm(wb.generatedAt)}
+                  </p>
+                  {wb.skipped > 0 && <p className="muted">{wb.skipped} dust or unpriced tokens hidden</p>}
+                </div>
+              ) : walletErr ? (
+                <p className="warn">{walletErr}</p>
+              ) : (
+                <p className="muted">Reading your wallet{"\u2026"}</p>
+              )}
+              <ul>
+                {(wb?.holdings ?? []).map((h) => {
+                  const p = h.pool;
+                  const t = p.m5.buys + p.m5.sells;
+                  const bp = t ? (p.m5.buys / t) * 100 : 50;
+                  const f = flash[p.poolAddress];
+                  const tag = h.alert ? ALERT_TAGS[h.alert.kind] : null;
+                  return (
+                    <li key={h.mint} className={p.poolAddress === featured ? "feat" : ""}>
+                      <a href={p.url} target="_blank" rel="noreferrer" title={h.alert?.text}>
+                        {f && <span key={f.n} className={`pulse ${f.side}`} aria-hidden />}
+                        <span className="sym">
+                          <b>{h.symbol}</b>
+                          {tag && <span className={`atag ${tag.cls}`}>{tag.label}</span>}
+                        </span>
+                        <span>{fmtUsd(h.valueUsd)}</span>
+                        <span className={p.change.h1 >= 0 ? "up" : "down"}>{fmtPct(p.change.h1)}</span>
+                        <span className="split" title={`${p.m5.buys} buys, ${p.m5.sells} sells (5m)`}>
+                          <i style={{ width: `${bp}%` }} />
+                        </span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+              {wb && wb.holdings.length === 0 && <p className="muted">No priced tokens found in this wallet.</p>}
+            </>
+          ) : (
+            <>
+              <h2>On rotation</h2>
+              {!bc && <p className="muted">Scanning pools.</p>}
+              <ul>
+                {(bc?.pools ?? []).map((p) => {
+                  const t = p.m5.buys + p.m5.sells;
+                  const bp = t ? (p.m5.buys / t) * 100 : 50;
+                  const f = flash[p.poolAddress];
+                  return (
+                    <li key={p.poolAddress} className={p.poolAddress === featured ? "feat" : ""}>
+                      <a href={p.url} target="_blank" rel="noreferrer">
+                        {f && <span key={f.n} className={`pulse ${f.side}`} aria-hidden />}
+                        <b>{p.baseSymbol}</b>
+                        <span className={p.change.h1 >= 0 ? "up" : "down"}>{fmtPct(p.change.h1)}</span>
+                        <span className="muted">{fmtUsd(p.liquidityUsd)}</span>
+                        <span className="split" title={`${p.m5.buys} buys, ${p.m5.sells} sells (5m)`}>
+                          <i style={{ width: `${bp}%` }} />
+                        </span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
         </section>
         <div id="request">
           <RequestPanel data={reqs} suggest={(bc?.pools ?? []).filter((p) => !p.baseMint.startsWith("FIX")).map((p) => ({ symbol: p.baseSymbol, mint: p.baseMint }))} />

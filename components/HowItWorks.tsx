@@ -3,15 +3,18 @@ export default function HowItWorks() {
     <section className="how" id="how-it-works">
       <h2>How it works</h2>
       <p className="lede">
-        Solana&apos;s long tail moves too fast to stare at. Trench FM turns it into a radio station you can leave on: the music
-        <b> is </b>the market, a DJ reads out what matters, and anyone can pay a few cents of SOL to put a token on air.
+        Leave it on while you work. Trench FM plays your wallet&apos;s tokens as music and only speaks up when something you
+        hold pumps, dumps, gets hit by sellers or its liquidity gets thin. Prefer the wider market? The market station plays
+        Solana&apos;s trending pools with a DJ, and anyone can pay a few cents of SOL to put a token on air.
       </p>
       <div className="steps">
         <div className="step">
           <span className="num">01</span>
-          <h3>Every trade becomes a note</h3>
+          <h3>Your bags become the band</h3>
           <p>
-            Every 30 seconds the station pulls Solana&apos;s trending and newest DEX pools from the CoinGecko onchain API. Each pool
+            Tune in with any Solana wallet address (read only, no signature). Each token you hold becomes a dot in the
+            visualizer, and its real buys and sells play as notes. The same works for the market station, which every 30
+            seconds pulls Solana&apos;s trending and newest DEX pools from the CoinGecko onchain API. Each pool
             gets its own pitch. Its real 5-minute buys play as bright high notes and its sells as low thuds, at the rate they
             actually happened.
           </p>
@@ -23,16 +26,16 @@ export default function HowItWorks() {
         </div>
         <div className="step">
           <span className="num">02</span>
-          <h3>The DJ cites every number</h3>
+          <h3>The DJ stays quiet until it matters</h3>
           <p>
-            Between tracks the DJ voices short segments built only from the live numbers: top movers with real liquidity, fresh
+            On your wallet the DJ only cuts in with a short alert when a token you hold pumps, dumps, gets hit by sellers or has a thin exit. On the market station it voices rotating segments built only from the live numbers: top movers with real liquidity, fresh
             launches, buyers versus sellers, and &quot;thin ice&quot; warnings when volume dwarfs liquidity. Every caption has a{" "}
             <i>Source</i> link to the pool it came from. No number is invented.
           </p>
         </div>
         <div className="step">
           <span className="num">03</span>
-          <h3>Requests settle on Solana</h3>
+          <h3>The request line settles on Solana</h3>
           <p>
             Paste any Solana token mint and pay 0.001 SOL with Phantom or any Solana Pay wallet. The mint rides in the
             transaction memo. The station reads its own wallet onchain, verifies the payment, looks the token up on CoinGecko

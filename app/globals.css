@@ -141,3 +141,30 @@ h3{font-family:var(--display);font-weight:700;font-size:18px;line-height:1.3;col
 *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 .play.invite{box-shadow:0 0 18px color-mix(in srgb,var(--accent) 30%,transparent)}
 }
+
+/* wallet mode */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tuned{font-size:14px;color:var(--ink);margin-bottom:8px;text-align:center;padding:0 16px}
+.tagline{position:absolute;left:50%;top:0;transform:translateX(-50%);width:min(640px,calc(100% - 40px));text-align:center;font-size:14px;color:var(--muted);pointer-events:none}
+.tune{max-width:720px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:12px}
+.tune-form{display:flex;flex-direction:column;gap:12px}
+.tune-label{font-family:var(--display);font-weight:700;font-size:18px}
+.tune-actions{margin-left:-14px}
+.tune-note{font-size:13px}
+.tune-on{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:space-between;border-left:2px solid var(--accent);padding-left:14px}
+.tune-on .btn{margin-right:-14px}
+.accent{color:var(--accent)}
+.bags-head{margin:-4px 0 12px;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.bags-total{font-family:var(--display);font-weight:800;font-size:40px;line-height:1.1}
+.dialist li a:has(.sym){grid-template-columns:minmax(0,1.3fr) auto 64px 64px}
+.sym{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.atag{font-size:12px;line-height:1.3;font-weight:600;padding:0 8px;border:1px solid currentColor;border-radius:6px}
+.alerts{margin-top:32px;text-align:left}
+.alerts h3{text-align:center}
+.alerts ul{list-style:none;margin:0;padding:0}
+.alerts li{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.alerts li time{padding-top:2px}
+@media(max-width:600px){
+.dialist li a:has(.sym){grid-template-columns:minmax(0,1.2fr) auto 56px 48px;gap:8px}
+.tagline{font-size:13px}
+}
