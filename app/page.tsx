@@ -10,6 +10,13 @@ import type { DJ } from "@/components/DJ";
 const fmtUsd = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${n.toFixed(0)}`);
 const fmtPct = (n: number) => `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`;
 const LEDS = 20;
+const VIBES: Record<string, { text: string; emoji: string }> = {
+  Sleepy: { text: "dead chat", emoji: "😴" },
+  Euphoric: { text: "we're so back", emoji: "🚀" },
+  Bleeding: { text: "it's so over", emoji: "💀" },
+  Nervous: { text: "lowkey nervous", emoji: "😬" },
+  Grinding: { text: "locked in", emoji: "🔒" },
+};
 
 export default function Page() {
   const [bc, setBc] = useState<Broadcast | null>(null);
@@ -148,58 +155,97 @@ export default function Page() {
   const line = caption ? caption.seg.lines[caption.line] : null;
   const featured = caption?.seg.featuredPool;
   const lit = Math.round(level * LEDS);
-  const needle = 8 + (mood?.energy ?? 0.3) * 84;
+  const needle = 4 + (mood?.buyRatio ?? 0.5) * 92;
+  const vibe = mood ? VIBES[mood.label] ?? { text: mood.label.toLowerCase(), emoji: "📻" } : null;
+  const featSym = bc?.pools.find((p) => p.poolAddress === featured)?.baseSymbol;
+  const discLabel = featSym ? `$${featSym}` : vibe ? vibe.emoji : "📻";
+  const spinSec = mood ? Math.max(1.2, 60 / mood.bpm * 3) : 6;
+  const tickerPools = bc?.pools ?? [];
+  const tickerItem = (p: (typeof tickerPools)[number], k: string) => (
+    <a key={k} href={p.url} target="_blank" rel="noreferrer" tabIndex={k.startsWith("b") ? -1 : 0} aria-hidden={k.startsWith("b") ? true : undefined}>
+      <b>${p.baseSymbol}</b> <span className={p.change.h1 >= 0 ? "up" : "down"}>{fmtPct(p.change.h1)}</span> · liq {fmtUsd(p.liquidityUsd)} · {p.m5.buys} buys / {p.m5.sells} sells
+    </a>
+  );
 
   return (
     <main className="shell">
       <header className="top">
         <div className={`onair ${phase === "on" ? "live" : ""}`}>
-          <span className="dot" /> ON AIR
+          <span className="dot" /> {phase === "on" ? "on air" : "off air"}
         </div>
         <div className="readouts">
-          <span>{mood ? mood.label : "Tuning…"}</span>
-          <span>{mood ? `${Math.round(mood.bpm)} BPM` : "-- BPM"}</span>
+          <span>{mood ? `${Math.round(mood.bpm)} bpm` : "-- bpm"}</span>
           <span>
-            SOL {bc ? `$${bc.sol.priceUsd.toFixed(2)}` : "--"}{" "}
+            sol {bc ? `$${bc.sol.priceUsd.toFixed(2)}` : "--"}{" "}
             {bc && <b className={bc.sol.change24h >= 0 ? "up" : "down"}>{fmtPct(bc.sol.change24h)}</b>}
           </span>
           <span className={`badge ${bc?.dataMode ?? ""}`}>{bc ? bc.dataMode : "loading"}</span>
         </div>
       </header>
 
-      <section className="radio panel">
-        <div className="vfd">
-          <div className="freq">104.20</div>
-          <div className="name">TRENCH FM</div>
-          <div className="sub">{mood ? `${mood.scale} key · buy pressure ${Math.round(mood.buyRatio * 100)}%` : "waiting for signal"}</div>
+      <div className="ticker" aria-label="live pool ticker">
+        <div className="ticker-track">
+          {tickerPools.length === 0 ? (
+            <span className="muted">scanning the trenches…</span>
+          ) : (
+            <>
+              <div className="ticker-set">{tickerPools.map((p) => tickerItem(p, "a" + p.poolAddress))}</div>
+              <div className="ticker-set" aria-hidden>{tickerPools.map((p) => tickerItem(p, "b" + p.poolAddress))}</div>
+            </>
+          )}
         </div>
-        <div className="dial" aria-hidden>
-          {Array.from({ length: 41 }).map((_, i) => (
-            <i key={i} className={i % 5 === 0 ? "major" : ""} />
-          ))}
+      </div>
+
+      <section className="hero">
+        <div className="hero-text">
+          <p className="tagline">📡 live from the trenches</p>
+          <h1 className="wordmark">
+            <span>trench</span> <span className="fm">fm</span>
+          </h1>
+          <p className="freq">104.20 <small>mhz · 24/7 · solana long tail</small></p>
+          <p className="sub">{mood ? `${mood.scale} key · buy pressure ${Math.round(mood.buyRatio * 100)}%` : "waiting for signal"}</p>
+          <div className="row">
+            <button className="tune" onClick={tuneIn} disabled={phase === "loading"}>
+              {phase === "off" ? "tune in" : phase === "loading" ? "warming up…" : phase === "on" ? "pause" : "resume"}
+            </button>
+            {engine.current?.canClip && phase === "on" && (
+              <button className="btn" onClick={clip}>
+                clip it
+              </button>
+            )}
+          </div>
+          {clipMsg && <p className="muted">{clipMsg}</p>}
+          {err && <p className="warn">signal trouble: {err}. retrying…</p>}
+        </div>
+        <div className={`vinyl ${phase === "on" ? "spin" : ""}`} style={{ ["--spin" as string]: `${spinSec}s` }} aria-hidden>
+          <i className="g1" />
+          <i className="g2" />
+          <i className="g3" />
+          <div className="disc-label">{discLabel}</div>
+        </div>
+      </section>
+
+      <section className="vibe" aria-label="vibe check">
+        <div className="vibe-head">
+          <h2>vibe check</h2>
+          <span className="vibe-now">{vibe ? `${vibe.text} ${vibe.emoji}` : "reading the room…"}</span>
+        </div>
+        <div className="meter" role="img" aria-label={mood ? `buy pressure ${Math.round(mood.buyRatio * 100)} percent` : "no data"}>
           <u style={{ left: `${needle}%` }} />
+        </div>
+        <div className="meter-ends tiny">
+          <span className="down">it&apos;s so over 💀</span>
+          <span className="up">we&apos;re so back 🚀</span>
         </div>
         <div className="vu" aria-label="VU meter">
           {Array.from({ length: LEDS }).map((_, i) => (
             <i key={i} className={`${i < lit ? "on" : ""} ${i > LEDS * 0.8 ? "red" : i > LEDS * 0.6 ? "yel" : ""}`} />
           ))}
         </div>
-        <div className="row center">
-          <button className="tune" onClick={tuneIn} disabled={phase === "loading"}>
-            {phase === "off" ? "Tune in" : phase === "loading" ? "Warming up…" : phase === "on" ? "Pause" : "Resume"}
-          </button>
-          {engine.current?.canClip && phase === "on" && (
-            <button className="btn ghost" onClick={clip}>
-              Clip it
-            </button>
-          )}
-        </div>
-        {clipMsg && <p className="muted center">{clipMsg}</p>}
-        {err && <p className="warn center">Signal trouble: {err}. Retrying…</p>}
       </section>
 
-      <section className="panel captions" id="captions">
-        <h2>{caption ? caption.seg.title : "Live captions"}</h2>
+      <section className="captions" id="captions">
+        <h2>{caption ? caption.seg.title : "live captions"}</h2>
         {caption && line ? (
           <div>
             {caption.seg.lines.map((l, i) => (
@@ -208,21 +254,21 @@ export default function Page() {
                 {i === caption.line &&
                   l.sources?.map((s) => (
                     <a key={s.url} className="verify" href={s.url} target="_blank" rel="noreferrer" title={s.label}>
-                      verify: {s.label}
+                      receipts ↗
                     </a>
                   ))}
               </p>
             ))}
           </div>
         ) : (
-          <p className="muted">{phase === "on" ? "Music only for a moment. The DJ is up next." : "Hit Tune in to hear the DJ. Every claim links to its source."}</p>
+          <p className="muted">{phase === "on" ? "music only for a moment. the dj is up next." : "hit tune in to hear the dj. every claim comes with receipts."}</p>
         )}
       </section>
 
       <div className="cols">
-        <section className="panel dialist" id="dial">
-          <h2>On the dial</h2>
-          {!bc && <p className="muted">Scanning frequencies…</p>}
+        <section className="dialist" id="dial">
+          <h2>on rotation</h2>
+          {!bc && <p className="muted">scanning frequencies…</p>}
           <ul>
             {(bc?.pools ?? []).map((p) => {
               const t = p.m5.buys + p.m5.sells;
@@ -256,15 +302,15 @@ export default function Page() {
 
       <DemoCards running={phase === "on"} />
       <footer className="foot">
-        <p>
-          Data by{" "}
+        <p className="credit">
+          data by{" "}
           <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
             CoinGecko API
           </a>
         </p>
-        <p className="muted">Every number is live onchain data. Nothing here is financial advice.</p>
+        <p className="muted">nfa. every number is live onchain data.</p>
         <p className="muted tiny">
-          <a href="https://github.com/codehamster69/trench-fm" target="_blank" rel="noreferrer">Source on GitHub</a> · Built for the Long Tail hackathon (CoinGecko API × Superteam)
+          <a href="https://github.com/codehamster69/trench-fm" target="_blank" rel="noreferrer">source on github</a> · built for the Long Tail hackathon (CoinGecko API × Superteam)
         </p>
       </footer>
     </main>

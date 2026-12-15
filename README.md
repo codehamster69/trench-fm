@@ -4,7 +4,7 @@
 
 Built for the **Long Tail hackathon (CoinGecko API × Superteam)**, Analytics, Data & Media track.
 
-- Live app: _see the submission link_
+- Live app: https://trenchfm.hokora.xyz
 - Demo mode (title cards, short gaps, auto-scroll): add `?demo=1` to the URL
 
 

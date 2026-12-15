@@ -10,7 +10,7 @@ const CARDS: { at: number; text: string; scroll?: string }[] = [
   { at: 44, text: "The DJ only speaks numbers from the CoinGecko API. Every line has a verify link to its pool.", scroll: "captions" },
   { at: 72, text: "Request line: pay 0.001 SOL with a token mint in the memo. The station reads it onchain and puts that token on air.", scroll: "request" },
   { at: 104, text: "Payment verified on Solana, token priced by CoinGecko: price, volume, liquidity, pool age, holder and authority checks.", scroll: "request" },
-  { at: 132, text: "Leave the trenches on in the background. Hear the long tail move.", scroll: "how" },
+  { at: 132, text: "Leave the trenches on in the background. Hear the long tail move.", scroll: "how-it-works" },
   { at: 158, text: "Trench FM · github.com/codehamster69/trench-fm · Data by CoinGecko API", scroll: "top" },
 ];
 

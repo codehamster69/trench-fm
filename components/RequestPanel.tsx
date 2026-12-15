@@ -74,15 +74,15 @@ export default function RequestPanel({ data, suggest = [] }: { data: RequestsRes
     if (!station || !valid) return;
     try {
       const url = buildSolanaPayUrl(station, price, mint.trim());
-      setQr(await QRCode.toDataURL(url, { margin: 1, width: 220, color: { dark: "#1a1205", light: "#ffd27a" } }));
+      setQr(await QRCode.toDataURL(url, { margin: 1, width: 220, color: { dark: "#1a1205", light: "#b6ff3b" } }));
     } catch (e) {
       setStatus({ kind: "err", msg: e instanceof Error ? e.message : "Could not build QR" });
     }
   }
 
   return (
-    <section className="panel req">
-      <h2>Request line</h2>
+    <section className="req">
+      <h2>request line ☎️ <span>put a token on air</span></h2>
       <p className="muted">
         Pay {price} SOL ({cluster}) with a token mint in the memo. The DJ drops a segment on it, with receipts.
       </p>
@@ -100,7 +100,7 @@ export default function RequestPanel({ data, suggest = [] }: { data: RequestsRes
       />
       {suggest.length > 0 && (
         <p className="tiny muted">
-          Try one on the dial:{" "}
+          try one on rotation:{" "}
           {suggest.slice(0, 4).map((t) => (
             <button key={t.mint} className="chip" onClick={() => { setMint(t.mint); setQr(null); }}>
               ${t.symbol}
@@ -111,14 +111,14 @@ export default function RequestPanel({ data, suggest = [] }: { data: RequestsRes
       {mint && !valid && <p className="warn">Mint should be 32-44 base58 characters.</p>}
       <div className="row">
         <button className="btn" disabled={disabled || !valid || status.kind === "busy"} onClick={payPhantom}>
-          Pay with Phantom
+          pay with phantom
         </button>
-        <button className="btn ghost" disabled={disabled || !valid} onClick={showQr}>
-          Solana Pay QR
+        <button className="btn" disabled={disabled || !valid} onClick={showQr}>
+          solana pay qr
         </button>
         {cluster === "devnet" && (
-          <button className="btn ghost" disabled={!valid || status.kind === "busy"} onClick={testRequest} title="Uses a throwaway devnet wallet funded by the devnet faucet">
-            No wallet? Free devnet test
+          <button className="btn" disabled={!valid || status.kind === "busy"} onClick={testRequest} title="Uses a throwaway devnet wallet funded by the devnet faucet">
+            no wallet? free devnet test
           </button>
         )}
       </div>
@@ -136,7 +136,7 @@ export default function RequestPanel({ data, suggest = [] }: { data: RequestsRes
           )}
         </p>
       )}
-      <h3>Recent requests</h3>
+      <h3>recent requests</h3>
       <ul className="reqlist">
         {(data?.requests ?? []).length === 0 && <li className="muted">No requests yet. Be the first.</li>}
         {(data?.requests ?? []).map((r) => (
