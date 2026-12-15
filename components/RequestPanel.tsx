@@ -1,0 +1,127 @@
+"use client";
+import { useState } from "react";
+import QRCode from "qrcode";
+import { Connection, PublicKey, clusterApiUrl } from "@solana/web3.js";
+import { buildRequestTransaction, buildSolanaPayUrl } from "@/lib/requestTx";
+import type { RequestsResponse } from "@/lib/types";
+
+const ENV_STATION = process.env.NEXT_PUBLIC_STATION_WALLET || "";
+const ENV_CLUSTER = (process.env.NEXT_PUBLIC_SOLANA_CLUSTER || "devnet") as "devnet" | "mainnet-beta";
+const ENV_PRICE = Number(process.env.NEXT_PUBLIC_REQUEST_PRICE_SOL || "0.001");
+
+const short = (s: string) => (s.length > 10 ? `${s.slice(0, 4)}…${s.slice(-4)}` : s);
+const isMint = (s: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s);
+
+type Provider = {
+  connect: () => Promise<{ publicKey: { toString(): string } }>;
+  signAndSendTransaction: (tx: unknown) => Promise<{ signature: string } | string>;
+};
+
+export default function RequestPanel({ data }: { data: RequestsResponse | null }) {
+  const station = data?.station || ENV_STATION || null;
+  const cluster = data?.cluster || ENV_CLUSTER;
+  const price = data?.priceSol ?? ENV_PRICE;
+  const [mint, setMint] = useState("");
+  const [status, setStatus] = useState<{ kind: "idle" | "busy" | "ok" | "err"; msg: string; sig?: string }>({ kind: "idle", msg: "" });
+  const [qr, setQr] = useState<string | null>(null);
+  const valid = isMint(mint.trim());
+  const disabled = !station;
+  const explorer = (sig: string) => `https://explorer.solana.com/tx/${sig}${cluster === "devnet" ? "?cluster=devnet" : ""}`;
+
+  async function payPhantom() {
+    if (!station || !valid) return;
+    const w = window as unknown as { phantom?: { solana?: Provider }; solana?: Provider };
+    const provider = w.phantom?.solana ?? w.solana;
+    if (!provider) {
+      setStatus({ kind: "err", msg: "No Solana wallet found. Install Phantom or use the QR code." });
+      return;
+    }
+    try {
+      setStatus({ kind: "busy", msg: "Connecting wallet…" });
+      const res = await provider.connect();
+      const payer = new PublicKey(res.publicKey.toString());
+      const connection = new Connection(clusterApiUrl(cluster === "devnet" ? "devnet" : "mainnet-beta"), "confirmed");
+      setStatus({ kind: "busy", msg: "Approve the transaction in your wallet…" });
+      const tx = await buildRequestTransaction(connection, payer, new PublicKey(station), mint.trim(), price);
+      const out = await provider.signAndSendTransaction(tx);
+      const sig = typeof out === "string" ? out : out.signature;
+      setStatus({ kind: "busy", msg: "Sent. Confirming…", sig });
+      try {
+        await connection.confirmTransaction(sig, "confirmed");
+        setStatus({ kind: "ok", msg: "Confirmed! The DJ will pick it up on the next cycle.", sig });
+      } catch {
+        setStatus({ kind: "ok", msg: "Sent. Waiting for confirmation, check the explorer.", sig });
+      }
+    } catch (e) {
+      setStatus({ kind: "err", msg: e instanceof Error ? e.message : "Payment failed" });
+    }
+  }
+
+  async function showQr() {
+    if (!station || !valid) return;
+    try {
+      const url = buildSolanaPayUrl(station, price, mint.trim());
+      setQr(await QRCode.toDataURL(url, { margin: 1, width: 220, color: { dark: "#1a1205", light: "#ffd27a" } }));
+    } catch (e) {
+      setStatus({ kind: "err", msg: e instanceof Error ? e.message : "Could not build QR" });
+    }
+  }
+
+  return (
+    <section className="panel req">
+      <h2>Request line</h2>
+      <p className="muted">
+        Pay {price} SOL ({cluster}) with a token mint in the memo. The DJ drops a segment on it, with receipts.
+      </p>
+      {disabled && <p className="warn">Request line offline: station wallet not configured.</p>}
+      <input
+        className="mint"
+        placeholder="Token mint address (base58)"
+        value={mint}
+        disabled={disabled}
+        onChange={(e) => {
+          setMint(e.target.value);
+          setQr(null);
+        }}
+        spellCheck={false}
+      />
+      {mint && !valid && <p className="warn">Mint should be 32-44 base58 characters.</p>}
+      <div className="row">
+        <button className="btn" disabled={disabled || !valid || status.kind === "busy"} onClick={payPhantom}>
+          Pay with Phantom
+        </button>
+        <button className="btn ghost" disabled={disabled || !valid} onClick={showQr}>
+          Solana Pay QR
+        </button>
+      </div>
+      {qr && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="qr" src={qr} alt="Solana Pay QR code" width={220} height={220} />
+      )}
+      {status.kind !== "idle" && (
+        <p className={status.kind === "err" ? "warn" : "ok"}>
+          {status.msg}{" "}
+          {status.sig && (
+            <a href={explorer(status.sig)} target="_blank" rel="noreferrer">
+              view tx
+            </a>
+          )}
+        </p>
+      )}
+      <h3>Recent requests</h3>
+      <ul className="reqlist">
+        {(data?.requests ?? []).length === 0 && <li className="muted">No requests yet. Be the first.</li>}
+        {(data?.requests ?? []).map((r) => (
+          <li key={r.signature}>
+            <span className="mono">{short(r.payer)}</span>
+            <span className="mono">{short(r.mint)}</span>
+            <span className={`tag ${r.status}`}>{r.status === "ok" ? "on air" : r.status.replace("_", " ")}</span>
+            <a href={r.explorerUrl} target="_blank" rel="noreferrer">
+              tx
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
