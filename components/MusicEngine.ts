@@ -317,6 +317,11 @@ export class MusicEngine {
     this.recs = [];
   }
 
+  /** Full music output as a MediaStream (for recording the demo). */
+  get stream(): MediaStream | null {
+    return this.recDest?.stream ?? null;
+  }
+
   get canClip() {
     return !!this.recDest && typeof MediaRecorder !== "undefined";
   }

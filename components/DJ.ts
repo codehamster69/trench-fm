@@ -171,6 +171,13 @@ export class DJ {
   private speakLine(text: string): Promise<void> {
     const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
     const fallbackMs = Math.max(2500, text.length * 65);
+    // Recording mode (?record=1): log each line with its start time and skip live speech,
+    // so a recorder can lay down a synced voice track afterwards.
+    const rec = typeof window !== "undefined" ? (window as unknown as { __trenchLog?: { t: number; text: string }[] }).__trenchLog : undefined;
+    if (rec) {
+      rec.push({ t: performance.now(), text });
+      return sleep(fallbackMs + 400);
+    }
     if (!synth || typeof SpeechSynthesisUtterance === "undefined") return sleep(fallbackMs);
     return new Promise<void>((resolve) => {
       const u = new SpeechSynthesisUtterance(text);

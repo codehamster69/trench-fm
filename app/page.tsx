@@ -123,6 +123,11 @@ export default function Page() {
         d.onSegment((seg) => seg === null && setCaption(null));
         engine.current = e;
         dj.current = d;
+        if (new URLSearchParams(window.location.search).has("record")) {
+          const w = window as unknown as { __trenchLog?: unknown[]; __trenchEngine?: unknown };
+          w.__trenchLog = [];
+          w.__trenchEngine = e;
+        }
         if (bcRef.current) feed(bcRef.current);
         if (reqs) d.setRequests(reqs.requests);
       }
