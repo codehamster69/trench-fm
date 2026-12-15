@@ -59,7 +59,7 @@ export default function RequestPanel({ data, suggest = [] }: { data: RequestsRes
 
   async function testRequest() {
     if (!valid) return;
-    setStatus({ kind: "busy", msg: "Airdropping devnet SOL to a throwaway listener wallet and sending the request…" });
+    setStatus({ kind: "busy", msg: "Sending the request from a devnet test-listener wallet…" });
     try {
       const r = await fetch("/api/demo-request", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mint: mint.trim() }) });
       const d = await r.json();
