@@ -92,6 +92,19 @@ export class MusicEngine {
     };
   }
 
+  private analyser: ToneT.Analyser | null = null;
+
+  /** FFT analyser (64 bins) tapped from the master limiter, for the visualizer. Null until audio has started. */
+  getAnalyser(): ToneT.Analyser | null {
+    if (!this.started || !this.T) return null;
+    if (!this.analyser) {
+      this.analyser = new this.T.Analyser("fft", 64);
+      this.analyser.smoothing = 0.7;
+      this.limiter.connect(this.analyser);
+    }
+    return this.analyser;
+  }
+
   get isRunning() {
     return this.running;
   }

@@ -74,7 +74,7 @@ export default function RequestPanel({ data, suggest = [] }: { data: RequestsRes
     if (!station || !valid) return;
     try {
       const url = buildSolanaPayUrl(station, price, mint.trim());
-      setQr(await QRCode.toDataURL(url, { margin: 1, width: 220, color: { dark: "#1a1205", light: "#b6ff3b" } }));
+      setQr(await QRCode.toDataURL(url, { margin: 1, width: 220, color: { dark: "#0a0d1f", light: "#ecebf7" } }));
     } catch (e) {
       setStatus({ kind: "err", msg: e instanceof Error ? e.message : "Could not build QR" });
     }
@@ -82,9 +82,9 @@ export default function RequestPanel({ data, suggest = [] }: { data: RequestsRes
 
   return (
     <section className="req">
-      <h2>request line ☎️ <span>put a token on air</span></h2>
+      <h2>Request a token</h2>
       <p className="muted">
-        Pay {price} SOL ({cluster}) with a token mint in the memo. The DJ drops a segment on it, with receipts.
+        Pay {price} SOL ({cluster}) with a token mint in the memo and the DJ will put it on air, with sources for every number.
       </p>
       {disabled && <p className="warn">Request line offline: station wallet not configured.</p>}
       <input
@@ -99,8 +99,8 @@ export default function RequestPanel({ data, suggest = [] }: { data: RequestsRes
         spellCheck={false}
       />
       {suggest.length > 0 && (
-        <p className="tiny muted">
-          try one on rotation:{" "}
+        <p className="chips muted">
+          Try one on rotation:{" "}
           {suggest.slice(0, 4).map((t) => (
             <button key={t.mint} className="chip" onClick={() => { setMint(t.mint); setQr(null); }}>
               ${t.symbol}
@@ -111,14 +111,14 @@ export default function RequestPanel({ data, suggest = [] }: { data: RequestsRes
       {mint && !valid && <p className="warn">Mint should be 32-44 base58 characters.</p>}
       <div className="row">
         <button className="btn" disabled={disabled || !valid || status.kind === "busy"} onClick={payPhantom}>
-          pay with phantom
+          Pay with Phantom
         </button>
         <button className="btn" disabled={disabled || !valid} onClick={showQr}>
-          solana pay qr
+          Solana Pay QR
         </button>
         {cluster === "devnet" && (
           <button className="btn" disabled={!valid || status.kind === "busy"} onClick={testRequest} title="Uses a throwaway devnet wallet funded by the devnet faucet">
-            no wallet? free devnet test
+            Free devnet test, no wallet
           </button>
         )}
       </div>
@@ -131,21 +131,21 @@ export default function RequestPanel({ data, suggest = [] }: { data: RequestsRes
           {status.msg}{" "}
           {status.sig && (
             <a href={explorer(status.sig)} target="_blank" rel="noreferrer">
-              view tx
+              View tx
             </a>
           )}
         </p>
       )}
-      <h3>recent requests</h3>
+      <h3>Recent requests</h3>
       <ul className="reqlist">
         {(data?.requests ?? []).length === 0 && <li className="muted">No requests yet. Be the first.</li>}
         {(data?.requests ?? []).map((r) => (
           <li key={r.signature}>
             <span className="mono">{short(r.payer)}</span>
             <span className="mono">{short(r.mint)}</span>
-            <span className={`tag ${r.status}`}>{r.status === "ok" ? "on air" : r.status.replace("_", " ")}</span>
+            <span className={`tag ${r.status}`}>{r.status === "ok" ? "On air" : r.status.replace("_", " ")}</span>
             <a href={r.explorerUrl} target="_blank" rel="noreferrer">
-              tx
+              Tx
             </a>
           </li>
         ))}
