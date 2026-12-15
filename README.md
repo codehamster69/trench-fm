@@ -1,27 +1,28 @@
 # Trench FM 📻
 
-**Solana's long tail, live on air.** Trench FM is a 24/7 radio station in your browser. The music is generated from live CoinGecko onchain data for Solana DEX pools, an AI DJ reads data-grounded segments with a source link for every number, and anyone can pay 0.001 SOL with a token mint in the memo to put that token on air.
+**Your bags, on air.** Leave it on while you work. Trench FM plays your Solana wallet's tokens as music and only speaks up when something you hold pumps, dumps, gets hit by sellers or runs thin on liquidity.
 
-Built for the **Long Tail hackathon (CoinGecko API × Superteam)**, Analytics, Data & Media track.
+Built for the **Long Tail hackathon (CoinGecko API × Superteam)**, Consumer Apps track.
 
 - Live app: https://trenchfm.hokora.xyz
-- Demo mode (title cards, short gaps, auto-scroll): add `?demo=1` to the URL
-
+- Try it with a sample wallet: https://trenchfm.hokora.xyz/?wallet=5Nh6novqXbs4QWSWqSRWeKADDJyPGQdGyFL2srK2594d
 
 ## Why
 
-The long tail moves too fast to watch: hundreds of fresh pools, trending tokens rotating by the hour. Dashboards need your eyes. A radio station only needs your ears. Leave Trench FM on while you work and you *hear* the trenches: the beat speeds up when volume floods in, the key turns minor when sellers take over, a specific token's "voice" keeps chiming when it's being bought. When something matters, the DJ tells you, with receipts.
+If you hold long-tail Solana tokens, you either stare at charts all day or you find out about the rug after it happened. Price alerts are noisy and live in yet another app. Trench FM is ambient: you hear your portfolio. Each token you hold has its own voice in the music, its real buys ring high and its sells thud low, and the tempo follows the volume. When something actually needs you, the music ducks and a short voice alert tells you what happened, with a link to the pool.
 
 ## How it works
 
-1. **The music is the market.** Every 30 s the server pulls Solana trending pools and new pools. Each pool gets a stable pitch (hash of its address). Its real 5-minute buys are scheduled as bright high plucks and its sells as low muted notes, at the rate they actually happened. Total 5-minute volume sets the BPM (70–150). Buy pressure and SOL's 24 h change choose major vs minor. Activity opens the filter and thickens the hats.
-2. **A DJ that cites its sources.** Between tracks the DJ voices short segments built only from the snapshot: top movers that have real liquidity, fresh launches (age, liquidity, buyers vs sellers), market mood, and "thin ice" warnings when 24 h volume dwarfs liquidity. Every caption line has a `verify` link to its pool. A deterministic script writer means no number is ever invented (an optional LLM polish keeps every number unchanged).
-3. **The request line runs on Solana.** A listener pastes a token mint and pays 0.001 SOL via Phantom (transfer + SPL Memo instruction) or a Solana Pay QR. The server reads the station wallet with `getSignaturesForAddress` + `getParsedTransactions`, verifies the amount, takes the mint from the memo, looks the token up on CoinGecko and the DJ cuts the music for a live segment with a shout-out to the payer. On devnet there is also a "No wallet? Free devnet test" button that funds a throwaway wallet from the devnet faucet and sends the same transaction.
+1. **Tune to your wallet.** Paste an address or connect Phantom (read only, no signature). The server reads the wallet's SPL and Token-2022 balances from Solana RPC, prices every mint with CoinGecko's `tokens/multi` endpoint (top pool per token), drops dust and unpriced spam, and keeps your 15 largest positions.
+2. **Your bags become the music.** Every 30 s the station refreshes your holdings' pools. Each pool's real 5-minute buys and sells are scheduled as notes; total volume sets the BPM; buy pressure and SOL's 24 h move choose major or minor. The orbit visualizer shows each holding as a dot that ripples when its trades play.
+3. **It only speaks when it matters.** Alert rules on live CoinGecko pool data: pump (+8% in 5 m or +25% in 1 h), dump (−8% / −20%), seller pressure (2× more sells than buys in 5 m), thin exit (position ≥ $25 in a pool with < $15K liquidity). Each alert is spoken once (at most every 10 minutes per token), plays a sting, lands in the alerts feed, and links to its pool.
+4. **Market station and request line.** With no wallet, Trench FM plays Solana's trending and new pools with a DJ reading data-grounded segments. Anyone can pay 0.001 SOL with a token mint in the memo to put that token on air; the station reads the payment back from its own wallet onchain.
 
 ## How CoinGecko API is used
 
 | Endpoint | Used for |
 |---|---|
+| `GET /onchain/networks/solana/tokens/multi/{mints}?include=top_pools` | Wallet mode: price up to 60 holdings in 2 calls, with each token's top pool for notes and alerts |
 | `GET /onchain/networks/solana/trending_pools?include=base_token` | The station's main playlist: prices, 5 m / 1 h / 24 h changes, buys, sells, buyers, sellers, volume, liquidity |
 | `GET /onchain/networks/solana/new_pools?include=base_token` | Fresh launches segment and new voices in the mix |
 | `GET /simple/price?ids=solana&include_24hr_change=true` | Market mood (key of the music) and the SOL readout |
@@ -35,6 +36,7 @@ All calls are server-side (Next.js route handlers) with 30–120 s caching, so a
 - **Payments:** song requests are real SOL transfers to the station wallet, with the requested token mint carried in an SPL Memo instruction.
 - **Onchain reads:** the station verifies requests by reading its own wallet's transactions (amount received, memo, payer) straight from Solana RPC. No database: the chain is the request queue.
 - **Wallets:** Phantom (`signAndSendTransaction`) on desktop, Solana Pay transfer-request QR for mobile wallets.
+- **Wallet reads:** `getParsedTokenAccountsByOwner` (SPL Token and Token-2022) and `getBalance` on mainnet give the holdings that the station plays. Read only: it never asks for a signature.
 - **Data:** every pool, price and trade count on air is Solana DEX data (pumpswap, Raydium, Meteora, Orca…).
 
 Default cluster is devnet so anyone can try it for free; set `NEXT_PUBLIC_SOLANA_CLUSTER=mainnet-beta` to run the request line on mainnet.
@@ -56,7 +58,8 @@ Only `CG_API_KEY` is required. Without a key the station falls back to a clearly
 | `NEXT_PUBLIC_SOLANA_CLUSTER` | `devnet` | `devnet` or `mainnet-beta` |
 | `NEXT_PUBLIC_STATION_WALLET` | built-in devnet station | Public key that receives requests |
 | `NEXT_PUBLIC_REQUEST_PRICE_SOL` | `0.001` | Price of a request |
-| `SOLANA_RPC_URL` | public RPC | Optional custom RPC |
+| `SOLANA_RPC_URL` | public RPC | Optional custom RPC for the request line |
+| `SOLANA_MAINNET_RPC_URL` | public mainnet RPC | Optional RPC for wallet reads (recommended for heavy use) |
 | `ANTHROPIC_API_KEY` | none | Optional: polish DJ lines with Claude (numbers kept unchanged) |
 
 ## Code map
