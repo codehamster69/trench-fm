@@ -72,9 +72,9 @@ function walletCard(wb: WalletBroadcast) {
     <Frame>
       <div style={{ display: "flex", marginTop: 40, gap: 60 }}>
         <div style={{ display: "flex", flexDirection: "column", width: 420 }}>
-          <div style={{ fontSize: 28, color: MUTED }}>Tuned to {short(wb.wallet)}</div>
+          <div style={{ display: "flex", fontSize: 28, color: MUTED }}>Tuned to {short(wb.wallet)}</div>
           <div style={{ fontSize: 112, fontWeight: 800, lineHeight: 1.05 }}>{fmtUsd(wb.totalUsd)}</div>
-          <div style={{ fontSize: 30, color: MUTED, marginTop: 6 }}>
+          <div style={{ display: "flex", fontSize: 30, color: MUTED, marginTop: 6 }}>
             {wb.holdings.length} tokens on the dial, {alerts} {alerts === 1 ? "alert" : "alerts"}
           </div>
         </div>

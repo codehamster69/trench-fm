@@ -344,7 +344,7 @@ export default function Station({ initialWallet }: { initialWallet?: string } = 
 
   const shareUrl = wallet ? `${SITE}/w/${wallet}` : SITE;
   const shareText = wb
-    ? `My Solana bags, on air: ${fmtUsd(wb.totalUsd)} across ${wb.holdings.length} tokens, ${wb.holdings.filter((h) => h.alert).length} live alerts. Tune in:`
+    ? `My Solana bags, on air: ${fmtUsd(wb.totalUsd)} across ${wb.holdings.length} tokens, ${(() => { const n = wb.holdings.filter((h) => h.alert).length; return `${n} live ${n === 1 ? "alert" : "alerts"}`; })()}. Tune in:`
     : "Your Solana bags, on air. Tune in:";
   const copyLink = async () => {
     try {
