@@ -3,71 +3,59 @@ export default function HowItWorks() {
     <section className="how" id="how-it-works">
       <h2>How it works</h2>
       <p className="lede">
-        Tune it to your wallet and it stays quiet until something you hold needs a look. Prefer the wider market? The market
-        station plays Solana&apos;s trending pools with a DJ, and anyone can pay a few cents of SOL to put a token on air.
+        Paste a wallet and Trench FM plays what you hold. It stays quiet until one of your tokens needs a look. With no wallet,
+        it plays Solana&apos;s trending pools instead.
       </p>
-      <div className="steps">
-        <div className="step">
-          <span className="num" aria-hidden>1</span>
-          <h3>Your bags become the band</h3>
+      <ol className="steps">
+        <li>
+          <h3>Your tokens become the music</h3>
           <p>
-            Tune in with any Solana wallet address (read only, no signature). Each token you hold becomes a dot in the
-            visualizer, and its real buys and sells play as notes. The same works for the market station, which every 30
-            seconds pulls Solana&apos;s trending and newest DEX pools from the CoinGecko onchain API. Each pool
-            gets its own pitch. Its real 5-minute buys play as bright high notes and its sells as low thuds, at the rate they
-            actually happened.
+            We read the wallet&apos;s balances from Solana (read only, no signature) and price each token with CoinGecko. Every
+            real buy in a token&apos;s top pool plays a high note and every sell a low one. Trading volume sets the tempo, and
+            buy pressure picks a major or minor key.
           </p>
-          <ul>
-            <li>Total 5-minute volume sets the tempo (70 to 150 BPM).</li>
-            <li>Buy pressure and SOL&apos;s 24h change pick the key: major when buyers lead, minor when the trenches bleed.</li>
-            <li>Overall activity opens the filter and thickens the hi-hats.</li>
-          </ul>
-        </div>
-        <div className="step">
-          <span className="num" aria-hidden>2</span>
-          <h3>The DJ stays quiet until it matters</h3>
+        </li>
+        <li>
+          <h3>It only speaks when it matters</h3>
           <p>
-            On your wallet the DJ only cuts in with a short alert when a token you hold pumps, dumps, gets hit by sellers or has a thin exit. On the market station it voices rotating segments built only from the live numbers: top movers with real liquidity, fresh
-            launches, buyers versus sellers, and &quot;thin ice&quot; warnings when volume dwarfs liquidity. Every caption has a{" "}
-            <i>Source</i> link to the pool it came from. No number is invented.
+            A short voice alert, and a notification if you turn them on, when a token you hold moves 8% in five minutes or 20%
+            in an hour, when sells outnumber buys two to one, or when your position is large next to the pool&apos;s liquidity.
+            Each alert links to its pool.
           </p>
-        </div>
-        <div className="step">
-          <span className="num" aria-hidden>3</span>
-          <h3>The request line settles on Solana</h3>
+        </li>
+        <li>
+          <h3>Anyone can put a token on air</h3>
           <p>
-            Paste any Solana token mint and pay 0.001 SOL with Phantom or any Solana Pay wallet. The mint rides in the
-            transaction memo. The station reads its own wallet onchain, verifies the payment, looks the token up on CoinGecko
-            (price, volume, liquidity, top pool, pool age, holder and authority checks where available) and cuts the music for a
-            live segment, with a shout-out to the payer.
+            Send 0.001 SOL with a token&apos;s mint in the memo. The station reads the payment back from its own wallet and the
+            DJ covers that token. It runs on devnet, so you can try it for free.
           </p>
-        </div>
-      </div>
+        </li>
+      </ol>
       <h3 className="hood">Under the hood</h3>
       <table className="stack">
         <tbody>
           <tr>
             <td>CoinGecko API</td>
             <td>
-              <code>/onchain/networks/solana/trending_pools</code>, <code>/new_pools</code>, <code>/tokens/&#123;mint&#125;</code>,{" "}
-              <code>/tokens/&#123;mint&#125;/info</code>, <code>/simple/price</code>. Called server-side and cached, so the key never
-              reaches the browser.
+              <code>/onchain/networks/solana/tokens/multi</code>, <code>/trending_pools</code>, <code>/new_pools</code>,{" "}
+              <code>/tokens/&#123;mint&#125;</code>, <code>/tokens/&#123;mint&#125;/info</code>, <code>/simple/price</code>. Called
+              server-side and cached, so the key never reaches the browser.
             </td>
           </tr>
           <tr>
             <td>Solana</td>
             <td>
-              SystemProgram transfer plus SPL Memo instruction for requests; the server reads them back with{" "}
-              <code>getSignaturesForAddress</code> and <code>getParsedTransactions</code>. Solana Pay URLs for mobile wallets.
+              <code>getParsedTokenAccountsByOwner</code> for holdings (SPL Token and Token-2022). Requests are a SystemProgram
+              transfer plus an SPL Memo, read back with <code>getSignaturesForAddress</code>. Solana Pay for mobile wallets.
             </td>
           </tr>
           <tr>
             <td>Audio</td>
-            <td>Tone.js synths, scheduled from market events; browser speech synthesis for the DJ, ducking the music while it talks.</td>
+            <td>Tone.js synths scheduled from trades, and browser speech for alerts.</td>
           </tr>
           <tr>
             <td>App</td>
-            <td>Next.js on Vercel. Open source.</td>
+            <td>Next.js on Vercel, installable, with notifications through a service worker. Open source.</td>
           </tr>
         </tbody>
       </table>
