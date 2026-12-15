@@ -15,6 +15,10 @@ function headers(): Record<string, string> {
   return h;
 }
 
+export async function cgFetch(path: string, revalidate = 30): Promise<Json> {
+  return cg(path, revalidate);
+}
+
 async function cg(path: string, revalidate = 30): Promise<Json> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 8000);

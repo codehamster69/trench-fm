@@ -18,7 +18,7 @@ export interface PoolSnapshot {
   m5: { buys: number; sells: number; buyers: number; sellers: number; volumeUsd: number };
   h1: { buys: number; sells: number; volumeUsd: number };
   h24VolumeUsd: number;
-  source: "trending" | "new";
+  source: "trending" | "new" | "wallet";
   /** Public link for listeners to verify the numbers. */
   url: string; // https://www.geckoterminal.com/solana/pools/<address>
 }
@@ -40,7 +40,7 @@ export interface ScriptLine {
 
 export interface Segment {
   id: string; // stable for a given content, used to avoid repeats
-  kind: "intro" | "top_movers" | "fresh_launches" | "liquidity_warning" | "market_mood" | "request";
+  kind: "intro" | "top_movers" | "fresh_launches" | "liquidity_warning" | "market_mood" | "request" | "wallet_summary" | "alert";
   title: string; // shown on screen, e.g. "Fresh off the launchpad"
   lines: ScriptLine[];
   featuredPool?: string; // poolAddress the UI should highlight
@@ -73,4 +73,22 @@ export interface RequestsResponse {
   cluster: "devnet" | "mainnet-beta";
   priceSol: number;
   requests: SongRequest[]; // newest first, max 10
+}
+
+/** One token the tuned-in wallet holds, valued with its top pool. */
+export interface Holding {
+  mint: string;
+  symbol: string;
+  amount: number;
+  valueUsd: number;
+  pool: PoolSnapshot;
+  alert?: { kind: "pump" | "dump" | "sellers" | "thin_liquidity"; text: string };
+}
+
+/** /api/bags response: a Broadcast built from the wallet's holdings. */
+export interface WalletBroadcast extends Broadcast {
+  wallet: string;
+  totalUsd: number;
+  holdings: Holding[];
+  skipped: number; // tokens held that had no priced pool (dust, NFTs, dead tokens)
 }

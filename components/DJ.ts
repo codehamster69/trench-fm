@@ -36,6 +36,9 @@ export class DJ {
 
   /** music-only gap between segments, [min, max] ms. Demo mode shortens it. */
   gapMs: [number, number] = [25_000, 40_000];
+  /** Wallet mode: speak each segment id once, only when it's new (alerts), otherwise stay quiet. */
+  alertsOnly = false;
+  private spoken = new Set<string>();
 
   constructor(private engine: MusicEngine) {}
 
@@ -48,6 +51,14 @@ export class DJ {
 
   setBroadcast(b: Broadcast) {
     this.broadcast = b;
+    if (this.alertsOnly && b.segments.some((x) => !this.spoken.has(x.id))) this.wake?.();
+  }
+
+  setAlertsOnly(on: boolean) {
+    if (this.alertsOnly === on) return;
+    this.alertsOnly = on;
+    this.spoken.clear();
+    this.wake?.();
   }
 
   setRequests(reqs: SongRequest[]) {
@@ -124,6 +135,9 @@ export class DJ {
         savePlayed(this.played);
         await this.engine.playSting();
         seg = req.segment;
+      } else if (this.alertsOnly) {
+        seg = this.broadcast?.segments.find((x) => !this.spoken.has(x.id)) ?? null;
+        if (seg) this.spoken.add(seg.id);
       } else if (this.broadcast?.segments.length) {
         const segs = this.broadcast.segments;
         seg = segs[this.rot++ % segs.length];
@@ -134,7 +148,7 @@ export class DJ {
         } catch {}
       }
       if (!this.running || id !== this.loopId) break;
-      const gap = seg ? this.gapMs[0] + Math.random() * (this.gapMs[1] - this.gapMs[0]) : 3000;
+      const gap = this.alertsOnly ? (seg ? 2500 : 4000) : seg ? this.gapMs[0] + Math.random() * (this.gapMs[1] - this.gapMs[0]) : 3000;
       // a fresh request can cut the music-only gap short after a few seconds
       await this.idle(gap, true, id);
     }
