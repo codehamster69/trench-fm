@@ -1,3 +1,4 @@
+import { STATION_WALLET } from "./config";
 import { clusterApiUrl, Connection, PublicKey } from "@solana/web3.js";
 import { getTokenInfo, getTokenWithTopPool } from "./coingecko";
 import { normalizePools } from "./normalize";
@@ -56,7 +57,7 @@ async function buildSegmentForMint(mint: string, payer: string) {
 export async function fetchRequests(): Promise<RequestsResponse> {
   const cluster = getCluster();
   const priceSol = getPriceSol();
-  const stationStr = process.env.NEXT_PUBLIC_STATION_WALLET;
+  const stationStr = STATION_WALLET;
   const empty = (station: string | null): RequestsResponse => ({ station, cluster, priceSol, requests: [] });
   if (!stationStr) return empty(null);
   try {

@@ -1,6 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import RequestPanel from "@/components/RequestPanel";
+import HowItWorks from "@/components/HowItWorks";
+import DemoCards from "@/components/DemoCards";
 import type { Broadcast, RequestsResponse, Segment } from "@/lib/types";
 import type { MusicEngine, NoteEvent } from "@/components/MusicEngine";
 import type { DJ } from "@/components/DJ";
@@ -109,6 +111,7 @@ export default function Page() {
           levelRef.current = Math.min(1, Math.max(levelRef.current, 0.3 + n.velocity * 0.7));
           setFlash((f) => ({ ...f, [n.poolAddress]: { n: (f[n.poolAddress]?.n ?? 0) + 1, side: n.side } }));
         });
+        if (new URLSearchParams(window.location.search).has("demo")) d.gapMs = [5_000, 8_000];
         d.onLine((line, seg) => setCaption({ seg, line }));
         d.onSegment((seg) => seg === null && setCaption(null));
         engine.current = e;
@@ -195,7 +198,7 @@ export default function Page() {
         {err && <p className="warn center">Signal trouble: {err}. Retrying…</p>}
       </section>
 
-      <section className="panel captions">
+      <section className="panel captions" id="captions">
         <h2>{caption ? caption.seg.title : "Live captions"}</h2>
         {caption && line ? (
           <div>
@@ -217,7 +220,7 @@ export default function Page() {
       </section>
 
       <div className="cols">
-        <section className="panel dialist">
+        <section className="panel dialist" id="dial">
           <h2>On the dial</h2>
           {!bc && <p className="muted">Scanning frequencies…</p>}
           <ul>
@@ -244,9 +247,14 @@ export default function Page() {
             })}
           </ul>
         </section>
-        <RequestPanel data={reqs} />
+        <div id="request">
+          <RequestPanel data={reqs} suggest={(bc?.pools ?? []).filter((p) => !p.baseMint.startsWith("FIX")).map((p) => ({ symbol: p.baseSymbol, mint: p.baseMint }))} />
+        </div>
       </div>
 
+      <HowItWorks />
+
+      <DemoCards running={phase === "on"} />
       <footer className="foot">
         <p>
           Data by{" "}
@@ -255,6 +263,9 @@ export default function Page() {
           </a>
         </p>
         <p className="muted">Every number is live onchain data. Nothing here is financial advice.</p>
+        <p className="muted tiny">
+          <a href="https://github.com/codehamster69/trench-fm" target="_blank" rel="noreferrer">Source on GitHub</a> · Built for the Long Tail hackathon (CoinGecko API × Superteam)
+        </p>
       </footer>
     </main>
   );

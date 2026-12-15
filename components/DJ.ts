@@ -34,6 +34,9 @@ export class DJ {
   private segCbs: SegmentCb[] = [];
   private wake: (() => void) | null = null;
 
+  /** music-only gap between segments, [min, max] ms. Demo mode shortens it. */
+  gapMs: [number, number] = [25_000, 40_000];
+
   constructor(private engine: MusicEngine) {}
 
   onLine(cb: LineCb) {
@@ -131,7 +134,7 @@ export class DJ {
         } catch {}
       }
       if (!this.running || id !== this.loopId) break;
-      const gap = seg ? 25_000 + Math.random() * 15_000 : 3000;
+      const gap = seg ? this.gapMs[0] + Math.random() * (this.gapMs[1] - this.gapMs[0]) : 3000;
       // a fresh request can cut the music-only gap short after a few seconds
       await this.idle(gap, true, id);
     }

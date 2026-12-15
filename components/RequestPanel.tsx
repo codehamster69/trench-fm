@@ -5,7 +5,7 @@ import { Connection, PublicKey, clusterApiUrl } from "@solana/web3.js";
 import { buildRequestTransaction, buildSolanaPayUrl } from "@/lib/requestTx";
 import type { RequestsResponse } from "@/lib/types";
 
-const ENV_STATION = process.env.NEXT_PUBLIC_STATION_WALLET || "";
+const ENV_STATION = process.env.NEXT_PUBLIC_STATION_WALLET || "DEDeR5C4xW35PgFMeGrrgNZ8RSdjeLTnXUvE3wrr1ESG";
 const ENV_CLUSTER = (process.env.NEXT_PUBLIC_SOLANA_CLUSTER || "devnet") as "devnet" | "mainnet-beta";
 const ENV_PRICE = Number(process.env.NEXT_PUBLIC_REQUEST_PRICE_SOL || "0.001");
 
@@ -17,7 +17,7 @@ type Provider = {
   signAndSendTransaction: (tx: unknown) => Promise<{ signature: string } | string>;
 };
 
-export default function RequestPanel({ data }: { data: RequestsResponse | null }) {
+export default function RequestPanel({ data, suggest = [] }: { data: RequestsResponse | null; suggest?: { symbol: string; mint: string }[] }) {
   const station = data?.station || ENV_STATION || null;
   const cluster = data?.cluster || ENV_CLUSTER;
   const price = data?.priceSol ?? ENV_PRICE;
@@ -57,6 +57,19 @@ export default function RequestPanel({ data }: { data: RequestsResponse | null }
     }
   }
 
+  async function testRequest() {
+    if (!valid) return;
+    setStatus({ kind: "busy", msg: "Airdropping devnet SOL to a throwaway listener wallet and sending the request…" });
+    try {
+      const r = await fetch("/api/demo-request", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mint: mint.trim() }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Test request failed");
+      setStatus({ kind: "ok", msg: "Paid onchain from a test wallet. The DJ will pick it up within 15 seconds.", sig: d.signature });
+    } catch (e) {
+      setStatus({ kind: "err", msg: e instanceof Error ? e.message : "Test request failed" });
+    }
+  }
+
   async function showQr() {
     if (!station || !valid) return;
     try {
@@ -85,6 +98,16 @@ export default function RequestPanel({ data }: { data: RequestsResponse | null }
         }}
         spellCheck={false}
       />
+      {suggest.length > 0 && (
+        <p className="tiny muted">
+          Try one on the dial:{" "}
+          {suggest.slice(0, 4).map((t) => (
+            <button key={t.mint} className="chip" onClick={() => { setMint(t.mint); setQr(null); }}>
+              ${t.symbol}
+            </button>
+          ))}
+        </p>
+      )}
       {mint && !valid && <p className="warn">Mint should be 32-44 base58 characters.</p>}
       <div className="row">
         <button className="btn" disabled={disabled || !valid || status.kind === "busy"} onClick={payPhantom}>
@@ -93,6 +116,11 @@ export default function RequestPanel({ data }: { data: RequestsResponse | null }
         <button className="btn ghost" disabled={disabled || !valid} onClick={showQr}>
           Solana Pay QR
         </button>
+        {cluster === "devnet" && (
+          <button className="btn ghost" disabled={!valid || status.kind === "busy"} onClick={testRequest} title="Uses a throwaway devnet wallet funded by the devnet faucet">
+            No wallet? Free devnet test
+          </button>
+        )}
       </div>
       {qr && (
         // eslint-disable-next-line @next/next/no-img-element

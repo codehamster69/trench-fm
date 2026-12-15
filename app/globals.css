@@ -48,3 +48,17 @@ h3{margin:14px 0 6px;font-family:var(--mono);font-size:12px;letter-spacing:.14em
 .reqlist li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #2a1d0e;font-size:12px}
 .tag{font-family:var(--mono);font-size:11px;padding:1px 6px;border-radius:4px;border:1px solid var(--edge);color:var(--dim)}.tag.ok{color:var(--up);border-color:#2f5a35}
 .foot{text-align:center;padding:10px 0 24px;font-size:13px}.foot p{margin:4px 0}
+
+.how .lede{font-size:17px;line-height:1.5;margin:0 0 10px}
+.how .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.how .steps p,.how .steps li{line-height:1.5;font-size:14px}
+.how ul{padding-left:18px;margin:6px 0}
+.how code{font-family:var(--mono);font-size:12px;color:var(--amber2)}
+.stack{width:100%;border-collapse:collapse;font-size:13px}
+.stack td{padding:8px 6px;border-top:1px solid #2a1d0e;vertical-align:top;line-height:1.45}
+.stack td:first-child{font-family:var(--mono);color:var(--amber);white-space:nowrap;width:120px}
+.demo-card{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:min(900px,92vw);background:#0a0602ee;border:1px solid var(--amber);color:var(--amber2);font-family:var(--mono);font-size:clamp(15px,2.1vw,21px);line-height:1.4;padding:14px 22px;border-radius:10px;box-shadow:0 0 30px #ffb23e44;z-index:50;animation:cardin .5s ease-out}
+.demo-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff3b2a;box-shadow:0 0 10px #ff3b2a;margin-right:8px;vertical-align:middle}
+@keyframes cardin{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (max-width:800px){.how .steps{grid-template-columns:1fr}}
+.chip{font-family:var(--mono);font-size:11px;margin:2px 4px 2px 0;padding:2px 8px;border-radius:10px;border:1px solid var(--edge);background:#0d0905;color:var(--amber2);cursor:pointer}
