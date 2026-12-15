@@ -17,6 +17,15 @@ function mainnet(): Connection {
 
 /** Mints the wallet holds with a non-zero balance, largest raw amounts first. */
 export async function getHoldings(owner: PublicKey): Promise<{ mint: string; amount: number }[]> {
+  try {
+    return await readHoldings(owner);
+  } catch {
+    await new Promise((r) => setTimeout(r, 1200)); // public RPC rate limits: one retry
+    return readHoldings(owner);
+  }
+}
+
+async function readHoldings(owner: PublicKey): Promise<{ mint: string; amount: number }[]> {
   const conn = mainnet();
   const [a, b] = await Promise.allSettled([
     conn.getParsedTokenAccountsByOwner(owner, { programId: TOKEN_PROGRAM }),

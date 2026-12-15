@@ -299,75 +299,89 @@ export default function Page() {
       </header>
 
       <section className="hero" aria-label="Station">
-        <Visualizer pools={bc?.pools ?? []} mood={mood} on={phase === "on"} notes={notes} getAnalyser={getAnalyser} featured={featured && featSym ? { address: featured, symbol: featSym } : null}>
-          <h1 className="wordmark">Trench FM <span className="sr">, your bags on air</span></h1>
-          <p className="freq">104.2</p>
-          {wallet && (
-            <p className="tuned">{wb ? `Tuned to ${shortAddr(wb.wallet)}, ${fmtUsd(wb.totalUsd)}` : `Tuning to ${shortAddr(wallet)}`}</p>
+        <div className="hero-copy">
+          <h1 className={`headline ${wallet ? "sr" : ""}`}>
+            <span className="hl" style={{ ["--i" as string]: 0 }}>Your bags,</span>
+            <span className="hl" style={{ ["--i" as string]: 1 }}>on air.</span>
+          </h1>
+          {!wallet && (
+            <p className="lede rise" style={{ ["--i" as string]: 2 }}>
+              Leave it on while you work. Trench FM plays your wallet&apos;s tokens as music and only speaks up when something you hold pumps, dumps, gets hit by sellers or runs thin on liquidity.
+            </p>
           )}
-          <button className={`play ${phase === "off" || phase === "paused" ? "invite" : ""}`} onClick={tuneIn} disabled={phase === "loading"} aria-label={playLabel}>
-            {phase === "on" ? (
-              <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
+          <div className="tune rise" id="tune" aria-label="Tune to your wallet" style={{ ["--i" as string]: 3 }}>
+            {wallet ? (
+              <div className="portfolio">
+                <p className="tuned">{wb ? `Tuned to ${shortAddr(wb.wallet)}` : `Tuning to ${shortAddr(wallet)}`}</p>
+                <p className="total">{wb ? fmtUsd(wb.totalUsd) : walletBusy ? "Reading\u2026" : "--"}</p>
+                {wb && (
+                  <p className="muted counts">
+                    {wb.holdings.length} {wb.holdings.length === 1 ? "token" : "tokens"}, {wb.holdings.filter((h) => h.alert).length} {wb.holdings.filter((h) => h.alert).length === 1 ? "alert" : "alerts"}
+                  </p>
+                )}
+                <div className="row">
+                  <button type="button" className="btn" onClick={backToMarket}>Back to the market station</button>
+                </div>
+              </div>
             ) : (
-              <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+              <form
+                className="tune-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  tuneWallet(walletInput);
+                }}
+              >
+                <label htmlFor="wallet-in" className="sr">Solana wallet address</label>
+                <div className="field">
+                  <input id="wallet-in" value={walletInput} onChange={(e) => setWalletInput(e.target.value)} placeholder="Solana wallet address" autoComplete="off" spellCheck={false} />
+                  <button type="submit" className="btn go">Tune in to my wallet</button>
+                </div>
+                <div className="row tune-actions">
+                  <button type="button" className="btn" onClick={connectPhantom}>Connect Phantom</button>
+                  {SAMPLE_WALLET && (
+                    <button type="button" className="btn" onClick={() => tuneWallet(SAMPLE_WALLET)}>Try a sample wallet</button>
+                  )}
+                </div>
+                <p className="muted tune-note">Read only. We never ask for a signature. Or just press play on the market station.</p>
+              </form>
             )}
-          </button>
-          <span className="play-label" aria-hidden>{playLabel}</span>
-        </Visualizer>
-        <p className="tagline">
-          Leave it on while you work. Trench FM plays your wallet&apos;s tokens as music and only speaks up when something you hold pumps, dumps, gets hit by sellers or its liquidity gets thin.
-        </p>
-        <p className="hero-credit">
-          Data by{" "}
-          <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
-            CoinGecko API
-          </a>
-        </p>
-        <div className="hero-actions">
-          {engine.current?.canClip && phase === "on" && (
-            <button className="btn" onClick={clip}>
-              Clip it
+            {walletErr && <p className="warn" role="alert">{walletErr}</p>}
+          </div>
+          <div className="hero-foot">
+            <p className="hero-credit">
+              Data by{" "}
+              <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
+                CoinGecko API
+              </a>
+            </p>
+            {engine.current?.canClip && phase === "on" && (
+              <button className="btn" onClick={clip}>
+                Clip it
+              </button>
+            )}
+            {clipMsg && <span className="muted">{clipMsg}</span>}
+            {err && !wallet && <span className="warn">Signal trouble: {err}. Retrying.</span>}
+          </div>
+        </div>
+
+        <div className="hero-viz">
+          <div className="aurora" aria-hidden />
+          <Visualizer pools={bc?.pools ?? []} mood={mood} on={phase === "on"} notes={notes} getAnalyser={getAnalyser} featured={featured && featSym ? { address: featured, symbol: featSym } : null}>
+            <p className="freq">104.2</p>
+            <button className={`play ${phase === "off" || phase === "paused" ? "invite" : ""}`} onClick={tuneIn} disabled={phase === "loading"} aria-label={playLabel}>
+              {phase === "on" ? (
+                <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
+              ) : (
+                <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+              )}
             </button>
-          )}
-          {clipMsg && <span className="muted">{clipMsg}</span>}
-          {err && !wallet && <span className="warn">Signal trouble: {err}. Retrying.</span>}
+            <span className="play-label" aria-hidden>{playLabel}</span>
+          </Visualizer>
         </div>
       </section>
 
-      <section className="tune" id="tune" aria-label="Tune to your wallet">
-        {wallet ? (
-          <div className="tune-on">
-            <p>
-              {walletBusy && !wb ? "Reading your wallet\u2026" : <>Your bags are on air: <span className="mono">{shortAddr(wallet)}</span></>}
-            </p>
-            <button type="button" className="btn" onClick={backToMarket}>Back to the market station</button>
-          </div>
-        ) : (
-          <form
-            className="tune-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              tuneWallet(walletInput);
-            }}
-          >
-            <label htmlFor="wallet-in" className="tune-label">Tune to your wallet</label>
-            <input id="wallet-in" className="mint" value={walletInput} onChange={(e) => setWalletInput(e.target.value)} placeholder="Paste a Solana wallet address" autoComplete="off" spellCheck={false} />
-            <div className="row tune-actions">
-              <button type="submit" className="btn">Tune in to my wallet</button>
-              <button type="button" className="btn" onClick={connectPhantom}>Connect Phantom</button>
-              {SAMPLE_WALLET && (
-                <button type="button" className="btn" onClick={() => tuneWallet(SAMPLE_WALLET)}>Try a sample wallet</button>
-              )}
-            </div>
-            <p className="muted tune-note">Read only. We never ask for a signature. Or just listen to the market station below.</p>
-          </form>
-        )}
-        {wallet && walletErr && <p className="warn" role="alert">{walletErr}</p>}
-        {!wallet && walletErr && <p className="warn" role="alert">{walletErr}</p>}
-      </section>
-
       <section className="captions" id="captions" aria-label="Live captions">
-        <p className="cap-title">{caption ? caption.seg.title : "Live captions"}</p>
+        <p className="cap-title">{caption ? caption.seg.title : "Now speaking"}</p>
         {caption && cur ? (
           <div className="lyrics">
             <p className="ly prev" key={`p${caption.seg.id}-${caption.line}`}>{prevLine?.text ?? "\u00a0"}</p>

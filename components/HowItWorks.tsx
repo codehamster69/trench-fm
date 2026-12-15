@@ -3,13 +3,12 @@ export default function HowItWorks() {
     <section className="how" id="how-it-works">
       <h2>How it works</h2>
       <p className="lede">
-        Leave it on while you work. Trench FM plays your wallet&apos;s tokens as music and only speaks up when something you
-        hold pumps, dumps, gets hit by sellers or its liquidity gets thin. Prefer the wider market? The market station plays
-        Solana&apos;s trending pools with a DJ, and anyone can pay a few cents of SOL to put a token on air.
+        Tune it to your wallet and it stays quiet until something you hold needs a look. Prefer the wider market? The market
+        station plays Solana&apos;s trending pools with a DJ, and anyone can pay a few cents of SOL to put a token on air.
       </p>
       <div className="steps">
         <div className="step">
-          <span className="num">01</span>
+          <span className="num" aria-hidden>1</span>
           <h3>Your bags become the band</h3>
           <p>
             Tune in with any Solana wallet address (read only, no signature). Each token you hold becomes a dot in the
@@ -25,7 +24,7 @@ export default function HowItWorks() {
           </ul>
         </div>
         <div className="step">
-          <span className="num">02</span>
+          <span className="num" aria-hidden>2</span>
           <h3>The DJ stays quiet until it matters</h3>
           <p>
             On your wallet the DJ only cuts in with a short alert when a token you hold pumps, dumps, gets hit by sellers or has a thin exit. On the market station it voices rotating segments built only from the live numbers: top movers with real liquidity, fresh
@@ -34,7 +33,7 @@ export default function HowItWorks() {
           </p>
         </div>
         <div className="step">
-          <span className="num">03</span>
+          <span className="num" aria-hidden>3</span>
           <h3>The request line settles on Solana</h3>
           <p>
             Paste any Solana token mint and pay 0.001 SOL with Phantom or any Solana Pay wallet. The mint rides in the
